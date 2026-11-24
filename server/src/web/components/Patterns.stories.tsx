@@ -39,7 +39,7 @@ export const TextLists: Story = {
     const [principles, setPrinciples] = useState<string[]>([]);
     const [notes, setNotes] = useState([""]);
     return <div className="form-section">
-      <TextListInput legend="判断の原則" description="複数の選択肢があるときに、何を優先するかを決める考え方です。" name="principles" values={principles} setValues={setPrinciples} placeholder="機能数より使いやすさを優先する。" invalid={new Set()} />
+      <TextListInput legend="判断の原則" description="複数の選択肢があるときに、何を優先するかを決める考え方を入力してください。" name="principles" values={principles} setValues={setPrinciples} placeholder="機能数より使いやすさを優先する。" invalid={new Set()} />
       <TextListInput legend="メモ" name="notes" values={notes} setValues={setNotes} placeholder="メモを入力" invalid={new Set()} />
     </div>;
   },

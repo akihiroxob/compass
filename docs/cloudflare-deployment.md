@@ -56,7 +56,8 @@ Workerの環境変数に以下を設定する。
 
 | 名前 | 内容 |
 | --- | --- |
-| `COMPASS_PUBLIC_ORIGIN` | HTTPSの公開origin。path・queryは含めない |
+| `COMPASS_PUBLIC_ORIGIN` | ブラウザで開く公開origin。path・queryは含めない。Secure Cookieを使う場合はHTTPS |
+| `COMPASS_COOKIE_SECURE` | CookieのSecure属性。既定は`true`。HTTPを使う場合は`false`を指定 |
 | `COMPASS_GOOGLE_CLIENT_ID` | Google OAuth Client ID |
 | `COMPASS_INITIAL_OWNER_EMAIL` | 初回platform ownerのGoogleメール。owner作成前は必須 |
 
@@ -73,7 +74,9 @@ AgentはGoogleログインを使わず、Compassで発行したAgent Credential�
 
 ## ローカルWorkers検証
 
-`.dev.vars`に同じ変数・Secretを設定し、明示migrationの後で起動する。Workers版もremote modeなので、Google callbackへ戻れるHTTPSの検証originが必要。通常のローカル開発は既存のNode版trusted-localを使える。
+`.dev.vars.example`を`.dev.vars`へコピーし、Google認証の変数・Secretを設定する。公開originは`http://localhost:8787`、`COMPASS_COOKIE_SECURE=false`とし、Google OAuthクライアントの承認済みリダイレクトURIに`http://localhost:8787/auth/google/callback`を登録する。明示migrationの後で起動し、`http://localhost:8787/login`を開く。
+
+Workers版はGoogle認証を使うremote modeを維持する。環境名やリクエストのProtocolによる自動切替は行わず、公開originとCookie設定を使う。Node版trusted-localも利用できる。
 
 ```sh
 npm run db:migrate:d1:local

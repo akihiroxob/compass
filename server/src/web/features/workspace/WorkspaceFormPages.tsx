@@ -62,10 +62,10 @@ const WorkspaceForm = ({ initial, heading, submitLabel, pendingLabel, back, save
       <form onSubmit={submit} className="project-form">
         <section className="form-section">
           <Field label="Workspace名" required="＊"><TextInput {...fieldProps(invalid, "field-name")} required maxLength={100} placeholder="学びの支援" value={name} onChange={(event) => setName(event.target.value)} /></Field>
-          <Field label="Mission" required="＊" description="このWorkspaceで取り組む目的や、届けたい価値です。"><TextArea {...fieldProps(invalid, "field-mission")} required maxLength={2000} rows={5} placeholder="学びたい人が、自分に合う学び方を見つけられるようにする。" value={mission} onChange={(event) => setMission(event.target.value)} /></Field>
-          <Field label="Vision" description="活動を続けた先で、実現したい社会や利用者の状態です。"><TextArea {...fieldProps(invalid, "field-vision")} maxLength={2000} rows={5} placeholder="誰もが学びを続け、新しいことに挑戦できる社会。" value={vision} onChange={(event) => setVision(event.target.value)} /></Field>
-          <TextListInput legend="判断の原則" description="複数の選択肢があるときに、何を優先するかを決める考え方です。" name="principles" invalid={invalid} values={principles} setValues={setPrinciples} placeholder="機能数より使いやすさを優先する。" />
-          <TextListInput legend="制約" description="予算・技術・運用など、活動で守る必要がある条件です。" name="constraints" invalid={invalid} values={constraints} setValues={setConstraints} placeholder="個人情報を外部サービスに送信しない。" />
+          <Field label="Mission" required="＊" description="このWorkspaceで取り組む目的や、届けたい価値を入力してください。"><TextArea {...fieldProps(invalid, "field-mission")} required maxLength={2000} rows={5} placeholder="学びたい人が、自分に合う学び方を見つけられるようにする。" value={mission} onChange={(event) => setMission(event.target.value)} /></Field>
+          <Field label="Vision" description="活動を続けた先で、実現したい社会や利用者の状態を入力してください。"><TextArea {...fieldProps(invalid, "field-vision")} maxLength={2000} rows={5} placeholder="誰もが学びを続け、新しいことに挑戦できる社会。" value={vision} onChange={(event) => setVision(event.target.value)} /></Field>
+          <TextListInput legend="判断の原則" description="複数の選択肢があるときに、何を優先するかを決める考え方を入力してください。" name="principles" invalid={invalid} values={principles} setValues={setPrinciples} placeholder="機能数より使いやすさを優先する。" />
+          <TextListInput legend="制約" description="予算・技術・運用など、活動で守る必要がある条件を入力してください。" name="constraints" invalid={invalid} values={constraints} setValues={setConstraints} placeholder="個人情報を外部サービスに送信しない。" />
         </section>
         <div className="form-actions"><LinkButton to={back.to} variant="secondary">キャンセル</LinkButton><Button type="submit" pending={isSubmitting}>{isSubmitting ? pendingLabel : submitLabel}</Button></div>
       </form>

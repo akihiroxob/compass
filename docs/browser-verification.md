@@ -138,6 +138,7 @@ for file in <verification.preparationFiles>; do
 done
 COMPASS_DB_PATH="$PREVIEW_DATA/preview.db" \
 COMPASS_AUTH_MODE=trusted-local \
+COMPASS_COOKIE_SECURE=false \
 COMPASS_INITIAL_OWNER_EMAIL=preview-owner@example.test \
 node --import tsx "$PREPARATION/scripts/prepare-browser-verification.mjs" \
   --data-dir "$PREVIEW_DATA"

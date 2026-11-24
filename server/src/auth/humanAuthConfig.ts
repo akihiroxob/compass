@@ -5,6 +5,7 @@ export type AuthMode = "remote" | "trusted-local";
 /** 起動時に確定するHuman認証の設定（docs/step-6-human-auth-design.md「設定」）。 */
 export type HumanAuthConfig = {
   mode: AuthMode;
+  secureCookies: boolean;
   /** CSRFのOrigin照合とredirect URIの基準。末尾`/`なしのorigin。 */
   publicOrigin: string;
   /** listenするhost。trusted-localはloopbackだけ。remoteで未指定なら全interface。 */
@@ -66,8 +67,13 @@ export const loadHumanAuthConfig = (env: NodeJS.ProcessEnv, options: { port: num
     throw new HumanAuthConfigError("COMPASS_PUBLIC_ORIGIN is required in remote mode");
   }
   const origin = parseOrigin(originValue ?? `http://localhost:${options.port}`, "COMPASS_PUBLIC_ORIGIN");
-  if (mode === "remote" && origin.protocol !== "https:") {
-    throw new HumanAuthConfigError("COMPASS_PUBLIC_ORIGIN must use https in remote mode");
+  const secureCookieValue = text(env.COMPASS_COOKIE_SECURE);
+  if (secureCookieValue !== null && secureCookieValue !== "true" && secureCookieValue !== "false") {
+    throw new HumanAuthConfigError("COMPASS_COOKIE_SECURE must be true or false");
+  }
+  const secureCookies = secureCookieValue !== "false";
+  if (secureCookies && origin.protocol !== "https:") {
+    throw new HumanAuthConfigError("COMPASS_PUBLIC_ORIGIN must use https when COMPASS_COOKIE_SECURE is true");
   }
   if (origin.protocol !== "https:" && origin.protocol !== "http:") {
     throw new HumanAuthConfigError("COMPASS_PUBLIC_ORIGIN must use http or https");
@@ -84,6 +90,7 @@ export const loadHumanAuthConfig = (env: NodeJS.ProcessEnv, options: { port: num
 
   return {
     mode,
+    secureCookies,
     publicOrigin: origin.origin,
     host,
     google:

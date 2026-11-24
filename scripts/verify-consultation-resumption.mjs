@@ -96,7 +96,7 @@ const run = async (label, command, args, options = {}) => {
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 try {
   await run('prepare', process.execPath, ['--import', 'tsx', join(dirname(script), 'prepare-browser-verification.mjs'), '--data-dir', data], {
-    env: { COMPASS_DB_PATH: join(data, 'preview.db'), COMPASS_AUTH_MODE: 'trusted-local', COMPASS_INITIAL_OWNER_EMAIL: 'preview-owner@example.test' },
+    env: { COMPASS_DB_PATH: join(data, 'preview.db'), COMPASS_AUTH_MODE: 'trusted-local', COMPASS_COOKIE_SECURE: 'false', COMPASS_INITIAL_OWNER_EMAIL: 'preview-owner@example.test' },
   });
   const manifest = await readJson(join(data, 'browser-fixtures.json'));
   assert.equal(manifest.headSha, headSha);

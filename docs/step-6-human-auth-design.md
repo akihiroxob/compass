@@ -25,7 +25,8 @@ Google依存はinfrastructureのIdentity Providerに閉じ、applicationは検�
 | 環境変数 | 規則 |
 | --- | --- |
 | `COMPASS_AUTH_MODE` | 既定remote。remote / trusted-local |
-| `COMPASS_PUBLIC_ORIGIN` | remoteではhttps originが必須 |
+| `COMPASS_PUBLIC_ORIGIN` | remoteでは必須。Secure Cookieを使う場合はHTTPS origin |
+| `COMPASS_COOKIE_SECURE` | `true` / `false`。認証モードに関係なく既定は`true`。HTTP利用時は`false`を明示 |
 | `COMPASS_GOOGLE_CLIENT_ID` / `COMPASS_GOOGLE_CLIENT_SECRET` | remoteで必須 |
 | `COMPASS_INITIAL_OWNER_EMAIL` | platform ownerが未作成なら必須 |
 | `COMPASS_REGISTRATION_MODE` | closedのみ。既定closed |
@@ -59,7 +60,7 @@ Workspace招待の公開契約（いずれもHuman専用、Workspace ownerのみ
 
 Sessionは発行から7日、無操作24時間で失効する。secretの平文は保存せずSHA-256を保存する。logoutと再ログイン時の旧Session失効を行う。
 
-remoteのCookie名は`__Host-compass_session`で、Secure・HttpOnly・SameSite=Lax・Path=/・Domainなし。trusted-localのhttpでは`compass_session`を使う。
+Secure有効時のCookie名は`__Host-compass_session`で、Secure・HttpOnly・SameSite=Lax・Path=/・Domainなし。Secure無効時は`compass_session`を使い、Secure属性を付けない。ログイン試行のCookieも同じ設定に従う。Cookieの発行・参照・削除はこの設定を共通で使い、環境名やリクエストのProtocolから切り替えない。
 
 OIDCはstate / nonce / PKCEを検証し、ログイン試行の期限は10分。callbackは`${COMPASS_PUBLIC_ORIGIN}/auth/google/callback`。ログイン後のreturn先は同一originの相対pathのみ許可する。
 

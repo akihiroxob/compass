@@ -128,7 +128,7 @@ Web UI:
 
 ## 専用環境での公開操作による確認
 
-既存DBを使わず、新しい専用ディレクトリの`COMPASS_DB_PATH`、loopbackの`COMPASS_PUBLIC_ORIGIN`と`PORT`、`COMPASS_AUTH_MODE=trusted-local`、`COMPASS_INITIAL_OWNER_EMAIL`を設定してbuild後のserverを起動する。開発用WachaのMCPとは接続先を分ける。
+既存DBを使わず、新しい専用ディレクトリの`COMPASS_DB_PATH`、loopbackの`COMPASS_PUBLIC_ORIGIN`と`PORT`、`COMPASS_AUTH_MODE=trusted-local`、`COMPASS_INITIAL_OWNER_EMAIL`を設定してbuild後のserverを起動する。HTTPを使う場合は`COMPASS_COOKIE_SECURE=false`も指定する。開発用WachaのMCPとは接続先を分ける。
 
 1. 初期ownerが開発用ログインし、Web UIまたはSession・CSRF付きWeb APIでWorkspace（`POST /api/workspaces`）、Project（`POST /api/workspaces/:workspaceId/projects`）を作成する。
 2. ownerがWorkspaceの招待（`POST /api/workspaces/:workspaceId/invitations`）をadministrator・editor・viewerへ発行し、それぞれ別ブラウザContextで招待リンクからログイン・受諾する。未所属Humanは別Workspaceの招待で用意する。HumanのRoleはWorkspaceと配下の全Projectに同じく適用する。

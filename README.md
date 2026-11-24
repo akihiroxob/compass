@@ -35,7 +35,7 @@ Workspaceの公開入口はHuman向けWeb APIの作成・参照・更新・既�
 
 ```bash
 npm install
-COMPASS_AUTH_MODE=trusted-local COMPASS_INITIAL_OWNER_EMAIL=you@example.com npm start
+COMPASS_AUTH_MODE=trusted-local COMPASS_COOKIE_SECURE=false COMPASS_INITIAL_OWNER_EMAIL=you@example.com npm start
 ```
 
 `npm start`はWeb UI（`server/src/web`）を`server/public/`へbuildしてから、repo rootをcwdとしてHono server（`server/src/main.ts`）を起動します。同じportで以下を提供します。
@@ -84,7 +84,7 @@ COMPASS_INITIAL_OWNER_EMAIL=owner@example.com \
 npm start
 ```
 
-公開originはhttps必須で、TLSは前段のproxy等で終端します。proxyはOriginとCookieを転送してください。必須設定が欠けると起動を拒否します。
+Secure Cookieは認証モードに関係なく既定で有効になり、公開originはHTTPSを指定します。TLSは前段のproxy等で終端します。HTTPで開発する場合は`COMPASS_COOKIE_SECURE=false`を明示します。proxyはOriginとCookieを転送してください。必須設定が欠けると起動を拒否します。
 
 登録は招待制です。
 
