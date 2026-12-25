@@ -249,9 +249,6 @@ export const ReleaseHistorySection = ({ project }: { project: ReleaseProject }) 
     <section className="detail-section" aria-labelledby="release-heading">
       <h2 id="release-heading">リリース履歴</h2>
       <p className="section-note">開発の受入と公開の確認は別の記録です。公開状況は公開記録だけから判定し、PRのmergeやTaskの受入を公開済みとしません。{publicationEffectNote}</p>
-      <div className="action-row">
-        <Button variant="secondary" size="sm" onClick={reload} pending={loaded === null}>再読込</Button>
-      </div>
       {sourceNote && <p className="section-note release-source-note" role="status">{sourceNote}</p>}
       <div className="release-filter">
         <Field label="公開状況" layout="inline">

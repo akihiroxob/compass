@@ -9,10 +9,11 @@ import { initializeD1TestSchema } from "../../server/tests/support/d1Runtime.ts"
 import { createOidcFixture } from "../../server/tests/support/oidcFixture.ts";
 
 /** 配布用bundle自体をworkerdで実行する。外部OIDCだけを署名付きfixtureで置換する。 */
-test("Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP on native D1", async () => {
+for (const secureCookies of [true, false]) {
+test(`Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP on native D1 (secureCookies=${secureCookies})`, async () => {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   execFileSync("npm", ["run", "worker:build"], { cwd: root, env: { ...process.env, WRANGLER_SEND_METRICS: "false", COMPASS_DEPLOY_REVISION: "a".repeat(40) }, stdio: "pipe" });
-  const origin = "https://compass.example.test";
+  const origin = secureCookies ? "https://compass.example.test" : "http://localhost:8787";
   const settings = { clientId: "fixture-client", clientSecret: "fixture-secret", redirectUri: `${origin}/auth/google/callback`,
     endpoints: { authorization: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", jwks: "https://www.googleapis.com/oauth2/v3/certs" } };
   const outgoing: string[] = [];
@@ -23,6 +24,7 @@ test("Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP
       "worker.js": { type: "esm", contents: await readFile(new URL("../../server/.generated/bundle/worker.js", import.meta.url), "utf8") },
     } },
     env: { DB: { type: "d1", id: "workers-runtime" }, ASSETS: { type: "assets" },
+      ...(!secureCookies ? { COMPASS_COOKIE_SECURE: { type: "json" as const, value: "false" } } : {}),
       COMPASS_PUBLIC_ORIGIN: { type: "json", value: origin }, COMPASS_GOOGLE_CLIENT_ID: { type: "json", value: settings.clientId },
       COMPASS_GOOGLE_CLIENT_SECRET: { type: "json", value: settings.clientSecret }, COMPASS_INITIAL_OWNER_EMAIL: { type: "json", value: "owner@example.test" } },
     assets: { directory: `${root}server/public`, runWorkerFirst: true, hasUserWorker: true, htmlHandling: "none" },
@@ -62,6 +64,7 @@ test("Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP
     assert.equal((await request("/api/no-such-route")).status, 404);
     const start = await request("/auth/google/login", { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: "returnTo=%2Fworkspaces" });
     assert.equal(start.status, 302, await start.clone().text());
+    assert.equal(/; Secure(?:;|$)/i.test(start.headers.get("set-cookie")!), secureCookies);
     const authorization = new URL(start.headers.get("location")!);
     assert.equal(authorization.origin, "https://accounts.google.com");
     const loginCookie = start.headers.get("set-cookie")!.split(";")[0]!;
@@ -69,7 +72,8 @@ test("Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP
     const callback = await request(`/auth/google/callback?code=fixture-code&state=${authorization.searchParams.get("state")}`, { headers: { Cookie: loginCookie } });
     assert.equal(callback.status, 302, await callback.clone().text());
     assert.equal(callback.headers.get("location"), "/workspaces", JSON.stringify({ outgoing, token: fixture.tokenRequests, jwks: fixture.jwksFetches, attempt: await binding.prepare("SELECT consumed_at IS NOT NULL AS consumed FROM auth_login_attempt").all() }));
-    const cookie = callback.headers.getSetCookie().find((value) => value.startsWith("__Host-compass_session="))?.split(";")[0];
+    const sessionName = secureCookies ? "__Host-compass_session" : "compass_session";
+    const cookie = callback.headers.getSetCookie().find((value) => value.startsWith(`${sessionName}=`))?.split(";")[0];
     assert.ok(cookie, callback.headers.get("set-cookie")!);
     const session = await request("/api/auth/session", { headers: { Cookie: cookie } });
     assert.equal(session.status, 200);
@@ -119,3 +123,4 @@ test("Workers bundle serves UI, Google OIDC, Human APIs and Agent Credential MCP
     assert.equal((await binding.prepare("SELECT status FROM task WHERE id = ?").bind(task.id).first<{ status: string }>())?.status, "doing");
   } finally { await runtime.dispose(); }
 });
+}

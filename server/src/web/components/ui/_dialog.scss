@@ -4,6 +4,7 @@
 .dialog {
   width: min(36rem, calc(100vw - 2rem));
   max-height: min(42rem, calc(100vh - 2rem));
+  margin: auto;
   padding: 0;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);

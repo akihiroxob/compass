@@ -58,22 +58,11 @@
   &[role="alert"] { color: var(--color-danger); }
 }
 
-.workspace-project-links {
-  li > p { @include list-item; display: flex; justify-content: space-between; gap: 1rem; margin: 0; @include narrow { flex-direction: column; } .page-side & { flex-direction: column; gap: var(--space-2xs); } }
-}
 // 方向の過去の一覧で、リンクにしない項目。
 .plain-item { .past-intents & { @include list-item; } }
 
 // 開けない導線の代わりに出す理由（Projectが無い等）。
 .locked-note { color: var(--color-text-secondary); font-size: var(--text-note); line-height: 1.6; }
-
-// 方向のActive Intentのカード上端。状態と、そのカードの目標の編集導線を並べる。
-.intent-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
 
 // Workspace一覧（ホーム）。左にWorkspace名・Mission・最大2行のVision、中央に問題、右に独立した対応待ち。狭い画面では縦に積む。
 .workspace-list-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); h1 { margin: 0; } .action-row { margin-top: 0; } }

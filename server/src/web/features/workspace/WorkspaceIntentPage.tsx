@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { settle, type Part } from "../../api";
 import { ErrorState, Loading } from "../../components/StateCard";
 import { LinkButton } from "../../components/ui";
-import { workspaceIntentEditPath, workspacePath } from "../../paths";
+import { workspaceIntentEditPath, workspaceOutcomeCreatePath, workspacePath } from "../../paths";
 import { statusBadgeClass } from "../../statusTone";
 import { IntentExplanationSection, IntentFacts, IntentMetricsSection, IntentRevisions, intentStatusLabels, useIntentPage, type Intent } from "../intent";
 import { IntentOutcomeSummaries } from "../outcome";
@@ -20,7 +20,7 @@ const GoalBody = ({ workspace, canEdit, intent, projects }: { workspace: Workspa
       <div className="detail-hero">
         <h1>{intent.title}</h1>
         {intent.status !== "active" && <p><span className={statusBadgeClass("muted")}>{intentStatusLabels[intent.status]}</span></p>}
-        {canEdit && intent.status === "active" && <div className="action-row"><LinkButton variant="secondary" size="sm" to={workspaceIntentEditPath(workspace.id, intent.id)}>編集</LinkButton></div>}
+        {canEdit && intent.status === "active" && <div className="action-row"><LinkButton variant="secondary" size="sm" to={workspaceIntentEditPath(workspace.id, intent.id)}>編集</LinkButton><LinkButton size="sm" to={workspaceOutcomeCreatePath(workspace.id, intent.id)}>Outcomeを追加</LinkButton></div>}
       </div>
       <section className="detail-section" aria-label="目標の内容"><IntentFacts intent={intent} /><IntentRevisions workspaceId={workspace.id} intentId={intent.id} version={intent.version} /></section>
       <IntentMetricsSection workspaceId={workspace.id} intentId={intent.id} />

@@ -41,7 +41,7 @@ const start = async () => {
   );
 
   const app = createApp(services, {
-    humanAuth: { mode: authConfig.mode, publicOrigin: authConfig.publicOrigin },
+    humanAuth: { mode: authConfig.mode, publicOrigin: authConfig.publicOrigin, secureCookies: authConfig.secureCookies },
     staticAssets: createNodeStaticAssets(),
   });
   serve({ fetch: app.fetch, port, hostname: authConfig.host }, (info) => {

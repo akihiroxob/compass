@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { classifyError, loadFailureMessage, request, type Part } from "../../api";
 import { ErrorState, Loading } from "../../components/StateCard";
-import { intentPath, outcomePath, researchRequestPath, workspaceIntentEditPath, workspaceOutcomeCreatePath, workspaceOutcomeEditPath, workspaceOutcomePath, workspacePath } from "../../paths";
+import { intentPath, outcomePath, researchRequestPath, workspaceOutcomeEditPath, workspacePath } from "../../paths";
 import { statusBadgeClass } from "../../statusTone";
 import {
   buildOutcomeExecution,
@@ -14,83 +14,16 @@ import {
   stageLabels,
   targetContributions,
   WorkCounts,
-  type DirectionData,
-  type IntentDirectionData,
   type OutcomeDetailData,
   type TargetContribution,
 } from "../direction";
 import { EvidenceList, executionPath, executionStateLabels, formatTime, StoryList, verdictLabels, verdictTones, type ExecutionOverview, type OutcomeExecutionRecord } from "../execution";
-import { IntentEmpty, IntentFacts, IntentRevisions, intentStatusLabels } from "../intent";
-import { EvaluationCard, OutcomeOverviewSummary, OutcomeProblems, isReplanTarget, outcomeStatusLabels, problemLabelOf, replanNote, type Outcome } from "../outcome";
-import { openProjects, ProjectName, TargetRow } from "./WorkspaceOverview";
+import { EvaluationCard, OutcomeOverviewSummary, OutcomeProblems, outcomeStatusLabels, problemLabelOf, type Outcome } from "../outcome";
+import { openProjects, ProjectName } from "./WorkspaceOverview";
 import type { OverviewProject } from "./workspaceProjects";
 import { LinkButton } from "../../components/ui";
 
 const outcomeTone = (outcome: Pick<Outcome, "status">) => (outcome.status === "active" ? "progress" : "muted");
-
-/**
- * 方向のIntent・Outcome。Active Intent → Active Outcome → Target Project別のWorkを並べ、各OutcomeはWorkspaceのOutcome詳細へ辿る。
- * Targetが無いActive OutcomeはStrategistの判断待ちとして出す。Taskの件数は状態だけで、Outcomeの達成を示さない。
- */
-export const DirectionIntents = (props: { workspaceId: string; direction: DirectionData; projects: Part<OverviewProject[]>; canEdit: boolean }) => <>
-  {props.direction.directions.length > 0 ? props.direction.directions.map((direction) => <IntentDirection key={direction.activeIntent!.id} {...props} direction={direction} />) : <IntentDirection {...props} direction={{ activeIntent: null, pastIntents: [], outcomes: [], otherOutcomes: [], pendingPastOutcomes: [] }} />}
-  {props.direction.pastIntents.length > 0 && <details className="past-intents"><summary>過去のIntent（{props.direction.pastIntents.length}件）</summary><ul>{props.direction.pastIntents.map((intent) => <li key={intent.id}>{intentStatusLabels[intent.status]} {intent.title}</li>)}</ul></details>}
-</>;
-
-const IntentDirection = ({ workspaceId, direction, projects, canEdit }: { workspaceId: string; direction: IntentDirectionData; projects: Part<OverviewProject[]>; canEdit: boolean }) => (
-  <>
-    {direction.activeIntent ? (
-      <article className="intent-card">
-        <div className="intent-card-head">
-          <span className={statusBadgeClass("progress")}>{intentStatusLabels.active}</span>
-          {canEdit && <LinkButton variant="secondary" size="sm" to={workspaceIntentEditPath(workspaceId, direction.activeIntent.id)}>編集</LinkButton>}
-        </div>
-        <h3>{direction.activeIntent.title}</h3>
-        <IntentFacts intent={direction.activeIntent} />
-        <IntentRevisions workspaceId={workspaceId} intentId={direction.activeIntent.id} version={direction.activeIntent.version} />
-        <div className="intent-card-head">
-          <p className="section-label">Active Outcome（{direction.outcomes.length}件）</p>
-          {canEdit && <LinkButton variant="secondary" size="sm" to={workspaceOutcomeCreatePath(workspaceId, direction.activeIntent.id)}>Outcomeを追加</LinkButton>}
-        </div>
-        {direction.outcomes.length === 0 ? <p className="unset">ActiveなOutcomeはありません。Strategist（またはHuman）がIntentから観測可能なOutcomeを登録します。</p> : (
-          <ul className="outcome-positions">
-            {direction.outcomes.map((position) => {
-              const stage = position.execution ? stageLabels[evaluationStage(position.execution)] : null;
-              const replan = isReplanTarget(position.detail, direction.activeIntent!);
-              return (
-                <li key={position.outcome.id}>
-                  <div className="outcome-position-head">
-                    <Link to={workspaceOutcomePath(workspaceId, position.outcome.intentId, position.outcome.id)}>{position.outcome.title}</Link>
-                    {stage ? <span className={statusBadgeClass(stage.tone)}>{stage.label}</span> : <span className="status-badge muted">還流・評価の状態を確認できません</span>}
-                    {replan && <span className={statusBadgeClass("warning")}>再計画対象</span>}
-                  </div>
-                  <p className="section-note">{position.detail.description}</p>
-                  {replan && <p className="section-note" role="status">{replanNote(position.detail, direction.activeIntent!)}</p>}
-                  <p className="section-label">Target Project</p>
-                  {position.targets === null ? <p role="alert" className="error-title">Target Projectを確認できません。</p> : position.targets.length === 0 ? <p className="unset">{noTargetNote(position.detail.status)}</p> : (
-                    <ul className="target-works">{position.targets.map((target) => <TargetRow key={target.projectId} target={target} projects={projects} />)}</ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {direction.otherOutcomes.length > 0 && (
-          <details className="past-intents">
-            <summary>取消済み・評価済みなどのOutcome（{direction.otherOutcomes.length}件）</summary>
-            <ul>{direction.otherOutcomes.map((outcome) => <li key={outcome.id} className="plain-item"><span className={statusBadgeClass(outcomeTone(outcome))}>{outcomeStatusLabels[outcome.status]}</span> <Link to={workspaceOutcomePath(workspaceId, outcome.intentId, outcome.id)}>{outcome.title}</Link></li>)}</ul>
-          </details>
-        )}
-        {direction.outcomes.length > 0 && <p className="section-note">Taskの件数は状態だけを数えたもので、Agentの稼働やOutcomeの達成を示しません。達成はEvidenceにもとづくEvaluationで判断します。</p>}
-      </article>
-    ) : (
-      <IntentEmpty>
-        <p className="unset">{canEdit ? "Activeな目標はありません。" : "Activeな目標はありません。目標の作成はWorkspaceのEditor以上が行います。"}</p>
-      </IntentEmpty>
-    )}
-    {direction.pastIntents.length > 0 && <details className="past-intents"><summary>過去のIntent（{direction.pastIntents.length}件）</summary><ul>{direction.pastIntents.map((intent) => <li key={intent.id} className="plain-item"><span className="status-badge muted">{intentStatusLabels[intent.status]}</span> {intent.title}</li>)}</ul></details>}
-  </>
-);
 
 /** Target ProjectのStory・Task。そのProjectのExecution閲覧（所属WorkspaceのMembership）から読む。 */
 const TargetStories = ({ projectId, outcomeId }: { projectId: string; outcomeId: string }) => {

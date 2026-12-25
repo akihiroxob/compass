@@ -20,6 +20,7 @@ export type WorkersEnvironment = {
   DB: D1Database;
   ASSETS: { fetch(request: Request): Promise<Response> };
   COMPASS_PUBLIC_ORIGIN: string;
+  COMPASS_COOKIE_SECURE?: string;
   COMPASS_GOOGLE_CLIENT_ID: string;
   COMPASS_GOOGLE_CLIENT_SECRET: string;
   COMPASS_INITIAL_OWNER_EMAIL?: string;
@@ -30,7 +31,8 @@ export type WorkersEnvironment = {
 export const createWorkersApplication = async (env: WorkersEnvironment, documents: Readonly<Record<string, string>>, revision: string | null) => {
   const auth = loadHumanAuthConfig({ NODE_ENV: "production", COMPASS_AUTH_MODE: "remote",
     COMPASS_PUBLIC_ORIGIN: env.COMPASS_PUBLIC_ORIGIN, COMPASS_GOOGLE_CLIENT_ID: env.COMPASS_GOOGLE_CLIENT_ID,
-    COMPASS_GOOGLE_CLIENT_SECRET: env.COMPASS_GOOGLE_CLIENT_SECRET, COMPASS_INITIAL_OWNER_EMAIL: env.COMPASS_INITIAL_OWNER_EMAIL }, { port: 443 });
+    COMPASS_GOOGLE_CLIENT_SECRET: env.COMPASS_GOOGLE_CLIENT_SECRET, COMPASS_INITIAL_OWNER_EMAIL: env.COMPASS_INITIAL_OWNER_EMAIL,
+    COMPASS_COOKIE_SECURE: env.COMPASS_COOKIE_SECURE }, { port: 443 });
   const database = createD1Database(env.DB);
   const github = new GitHubPullRequestGateway({ token: env.COMPASS_GITHUB_TOKEN ?? null });
   const services = createApplicationServices(database,
@@ -44,7 +46,7 @@ export const createWorkersApplication = async (env: WorkersEnvironment, document
       consultation: (references) => createD1ConsultationInfrastructure(env.DB, references, Date.now),
     });
   await assertBootstrapConfigured(auth, await services.getHumanAuthBootstrapStatusUseCase.execute());
-  return createApp(services, { humanAuth: { mode: auth.mode, publicOrigin: auth.publicOrigin }, staticAssets: {
+  return createApp(services, { humanAuth: { mode: auth.mode, publicOrigin: auth.publicOrigin, secureCookies: auth.secureCookies }, staticAssets: {
     files: async (context, next) => {
       if (context.req.method !== "GET" && context.req.method !== "HEAD") return next();
       const response = await env.ASSETS.fetch(context.req.raw);

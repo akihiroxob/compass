@@ -282,6 +282,26 @@
 - 確認結果: MCP接続・実Workerのbinding・接続先DBのschema不足を確認。読み取り照会でDBへの書込みは行っていない。ユーザーがremote migrationを実行した後、ページが開き、Googleログインも成功したと報告した。復旧の確認根拠はユーザーによる実環境での操作結果であり、Agentによるログイン代行ではない。
 - 復旧状態・参照: 初期化失敗は解消し、Googleログインまでユーザーが実環境で確認済み。初期化例外を捨てるログは、別途診断改善が必要。[配置手順](../cloudflare-deployment.md)。
 
+### I-40: ローカルWorkerのHTTP起動と公開originのHTTPS設定が一致しない
+
+- 日時・対象: 2026-11-24、ローカルのWorkers開発環境。
+- 症状・影響: Googleログイン時に`CSRF_REJECTED`が返る。
+- 原因・確度: `worker:dev`はHTTPで起動する一方、`.dev.vars`の`COMPASS_PUBLIC_ORIGIN`は`https://localhost:8787`。HTTPのOriginを付けたログインPOSTで同じエラーを直接再現した。ログイン開始時はCSRF tokenではなくOriginを検査する。
+- 対処案: 起動中のWorkerを停止し、`npx wrangler dev --local-protocol https --port 8787`で起動して、`https://localhost:8787/login`を開く。Workersはremote認証設定でHTTPSを必須とするため、公開originだけをHTTPへ変更する方法では起動できない。
+- 確認結果: HTTPのログイン画面は200、HTTPのOriginによるログインPOSTはCSRFエラー。HTTPSでの再起動・Google認証の完了は未検証。起動設定は変更していない。
+- 2026-11-24の追加対処: HTTPで開発する方針に合わせ、`COMPASS_COOKIE_SECURE=false`を明示できるよう変更した。`.dev.vars`と設定例はHTTPのoriginへ統一し、`worker:dev`もHTTPで起動する。環境名による判定は設けず、Cookie設定を発行・参照・削除に共通で使う。Google認証とOrigin・CSRF tokenの検査は維持した。
+- 追加対処の確認結果: 認証テスト13件、配布bundleをworkerdで動かすHTTP・HTTPSの統合テスト2件、Serverと保守ツールの型チェック、Serverのlintを通過した。統合テストのOIDCは署名付きfixtureであり、実Googleアカウントの認証完了は未検証。
+- 既定値の確認: `COMPASS_COOKIE_SECURE`は認証モードに関係なく未設定時に`true`とし、`false`の明示指定時だけ無効にした。HTTPの専用プレビューにも設定を追加し、認証・実HTTP・閉ループの関連テスト21件とServerの型チェックを通過した。
+
+### I-41: worker:devの起動後に修正・通常buildを行うと画面が更新されない
+
+- 日時・対象: 2026-11-26、ローカルWorkers開発。
+- 症状・影響: 起動後に修正すると画面が白くなり、起動し直す必要があるとユーザーが報告した。
+- 原因・確度: インストール済みWranglerのcustom buildの監視先は未指定時に`./src`となり、実際の`server/src/web`が監視対象に含まれていなかった。また、開発と通常buildが`server/public/`を共有し、Viteの`emptyOutDir: true`で古いhash付きassetを削除していた。実際のブラウザの白画面は直接観測していないが、監視先と出力先の競合はコードで確認した。
+- 対処: 実際のソースと配信文書を監視対象へ指定し、`--live-reload`を有効にした。開発用assetは`server/.generated/dev-public/`へ分離して古いassetを保持し、通常build・デプロイ用の`server/public/`と分けた。既定portは8787を維持する。
+- 確認結果: 一時ディレクトリの最小Worker・Web UIを実際のWranglerで起動し、UI編集後の新しいJSの配信、再読込用WebSocket通知、古いJSの200応答、起動中の通常build後もJSが取得できること、生成物による再ビルドループがないことを確認した。配布bundleのHTTP・HTTPS統合テスト2件も通過した。
+- 残る範囲: ページ全体の自動再読込であり、Reactの状態を保持するHMRではない。実Googleログイン後の入力中画面や実ブラウザの描画は未検証。[ローカルWorkers検証](../cloudflare-deployment.md#ローカルworkers検証)。
+
 ## 今後の追記方法
 
 - 新しい運用障害を調査・復旧したとき、最終報告前に本書を更新する。同じ原因は既存IDへ再発日・差分を追記する。一般的な一度だけのテスト失敗をすべて障害項目へ増やさない。

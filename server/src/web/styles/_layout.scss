@@ -68,17 +68,6 @@
   .action-row + & { margin-top: var(--space-md); }
   + .section-note { margin-top: calc(var(--space-lg) * -.5); }
 }
-// 区画の見出しと取得時刻・再読込の並び。
-.claim-holder-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  color: var(--color-text-muted);
-  font-size: var(--text-note);
-  font-variant-numeric: tabular-nums;
-}
 // フォームの送信・取消の並び。
 .form-actions {
   display: flex;
@@ -152,8 +141,8 @@
 .detail-section {
   margin-top: var(--space-md);
   // 区画の下端の余白はpaddingだけで持つ。
-  > :last-child { margin-bottom: 0; }
-  > h2:first-child, > .claim-holder-toolbar:first-child h2 { margin-bottom: var(--space-sm); }
+  > :last-child:where(:not(dialog)) { margin-bottom: 0; }
+  > h2:first-child { margin-bottom: var(--space-sm); }
   h2 .status-badge { margin-left: var(--space-xs); font-family: var(--font-sans); }
   h3 { margin: var(--space-lg) 0 var(--space-xs); @include heading(var(--text-h3)); }
   ul { line-height: 1.7; }
@@ -319,20 +308,6 @@
   span { display: block; margin-bottom: .35rem; @include caps-label(.7rem); }
 }
 
-// Outcomeごとの担当Projectと進み具合（Workspaceの概要・方向、Project詳細の概要の貢献Outcome）。
-.outcome-positions, .target-works { @include unstyled-list; display: grid; }
-.outcome-positions {
-  margin-bottom: var(--space-sm);
-  > li { @include list-item; overflow-wrap: anywhere; }
-  .section-label { margin: var(--space-sm) 0 var(--space-xs); }
-  p { margin: 0; }
-}
-.outcome-position-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) 1rem; font-weight: 700; }
-.target-works {
-  gap: var(--space-2xs);
-  li { padding: var(--space-2xs) var(--space-sm); border-left: 3px solid var(--color-line-soft); }
-  small { display: block; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-}
 // 次の操作・担当待ちの一覧（Workspace・Projectの概要）。
 .next-action-summary { margin: 0 0 var(--space-sm); font-weight: 700; }
 .next-action-list {
@@ -347,4 +322,11 @@
   }
   small { color: var(--color-text-muted); }
   &.waiting li { line-height: 1.6; }
+}
+
+// モーダルの操作列はフォームの種類によらず右端にそろえる。
+.dialog .form-actions, .dialog .action-row {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  @include narrow { flex-direction: row; }
 }

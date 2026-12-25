@@ -4,8 +4,10 @@
   "main": "server/.generated/worker.mjs",
   "compatibility_date": "2026-11-10",
   "keep_vars": true,
+  "dev": { "port": 8787 },
   "build": {
     "command": "npm run worker:prepare",
+    "watch_dir": ["server/src", "packages", "roles", "skills", "knowledge", "policies", "scripts"],
   },
   "assets": {
     "directory": "server/public",

@@ -28,11 +28,11 @@ export type Credential = {
 };
 export type IssuedCredential = { credential: Credential; token: string; previous?: Credential };
 
-export const credentialKindLabels: Record<CredentialKind, string> = { agent: "Agent", runtime: "Runtime" };
+export const credentialKindLabels: Record<CredentialKind, string> = { agent: "Agent Credential", runtime: "API Token" };
 
 export const runtimeScopeOptions: { scope: RuntimeScope; label: string }[] = [
-  { scope: "runtime:event:read", label: "Runtimeイベントの取得" },
-  { scope: "runtime:event:ack", label: "Runtimeイベントのack" },
+  { scope: "runtime:event:read", label: "イベントの取得" },
+  { scope: "runtime:event:ack", label: "イベントの処理結果の記録" },
   { scope: "execution:change:read", label: "ExecutionのChange取得" },
   { scope: "execution:evidence:write", label: "Execution Evidenceの還流" },
   { scope: "execution:summary:read", label: "還流済みExecution Summaryの取得" },

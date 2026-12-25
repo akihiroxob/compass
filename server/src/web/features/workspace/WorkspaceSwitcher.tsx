@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { classifyError, loadFailureMessage, request } from "../../api";
 import { Button, Select } from "../../components/ui";
 import { projectMenuViews, projectViewPath, workspaceApiPath, workspacePath, workspaceProjectCreatePath, workspaceProjectsPath } from "../../paths";
 import { canOperateWorkspace } from "../access";
-import type { HumanRole } from "../member";
+import { humanRoleLabels, type HumanRole } from "../member";
 import { projectViewLabels } from "../project";
 import { useWorkspaceNavigation } from "./WorkspaceContext";
 import { currentSection, workspaceMenuSections, workspaceSectionLabels, type WorkspaceProject } from "./workspace";
@@ -144,4 +144,24 @@ export const WorkspaceBreadcrumbItems = ({ project }: { project: { workspaceId: 
       <li><Link to={workspaceProjectsPath(workspace.id, project.status)}>Project</Link></li>
     </>
   );
+};
+
+/** 現在選んでいるWorkspaceでの自分のRole。ShellのfooterでPC・狭幅に共通表示する。 */
+export const WorkspaceRoleFooter = () => {
+  const navigation = useWorkspaceNavigation();
+  const workspace = navigation?.current ?? null;
+  const { pathname } = useLocation();
+  const [state, setState] = useState<{ workspaceId: string; role: HumanRole | null; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!workspace) return;
+    let active = true;
+    setState(null);
+    request<{ myRole: HumanRole }>(workspaceApiPath(workspace.id))
+      .then(({ myRole }) => { if (active) setState({ workspaceId: workspace.id, role: myRole, error: false }); })
+      .catch(() => { if (active) setState({ workspaceId: workspace.id, role: null, error: true }); });
+    return () => { active = false; };
+  }, [workspace, pathname]);
+  if (!workspace) return null;
+  const current = state?.workspaceId === workspace.id ? state : null;
+  return <p className="section-note">Role: {current?.role ? humanRoleLabels[current.role] : current?.error ? "取得できませんでした" : "読み込み中..."}</p>;
 };

@@ -34,13 +34,13 @@ const endpoints = {
 const createOidcFixture = (clock: { now: number }) =>
   createOidcFixtureWith(clock, { clientId, clientSecret, redirectUri, endpoints });
 
-const setup = async (options: { path?: string; mode?: AuthMode; providerRedirectUri?: string } = {}) => {
+const setup = async (options: { path?: string; mode?: AuthMode; providerRedirectUri?: string; secureCookies?: boolean } = {}) => {
   const database = createDatabase(options.path ?? ":memory:");
   await initializeSchema(database);
   const clock = { now: 1_800_000_000_000 };
   const fixture = createOidcFixture(clock);
   const mode = options.mode ?? "remote";
-  const origin = mode === "remote" ? publicOrigin : "http://localhost:51800";
+  const origin = mode === "remote" && options.secureCookies !== false ? publicOrigin : "http://localhost:51800";
   const services = createApplicationServices(database, undefined, () => clock.now, {
     initialOwnerEmail: ownerEmail,
     identityProvider: new GoogleOidcIdentityProvider(
@@ -48,7 +48,7 @@ const setup = async (options: { path?: string; mode?: AuthMode; providerRedirect
       { fetch: fixture.fetch, clock: () => clock.now, endpoints },
     ),
   });
-  const app = createApp(services, { humanAuth: { mode, publicOrigin: origin } });
+  const app = createApp(services, { humanAuth: { mode, publicOrigin: origin, secureCookies: options.secureCookies } });
   return { database, services, app, clock, fixture, origin, mode };
 };
 
@@ -440,6 +440,37 @@ test("trusted-localだけでLocalDevIdentityProviderのログインを登録し�
   await remote.database.destroy();
 });
 
+test("explicit cookie settings keep Google authentication with HTTP cookies and CSRF checks", async () => {
+  const ctx = await setup({ secureCookies: false });
+  try {
+    assert.equal((await ctx.app.request("/auth/local/login", { method: "POST", headers: { Origin: ctx.origin } })).status, 404);
+    const started = await ctx.app.request("/auth/google/login", { method: "POST", headers: { Origin: ctx.origin } });
+    assert.equal(started.status, 302);
+    const login = cookieValue(started, "compass_login");
+    assert.ok(login);
+    assert.doesNotMatch(setCookies(started).join(";"), /Secure|__Host-/);
+    const authorization = new URL(started.headers.get("location")!);
+    ctx.fixture.codes.set("local-code", { claims: ctx.fixture.claims("local-owner", ownerEmail, authorization.searchParams.get("nonce")!), challenge: authorization.searchParams.get("code_challenge")! });
+    const callback = await ctx.app.request(`/auth/google/callback?code=local-code&state=${authorization.searchParams.get("state")}`, { headers: { Cookie: `compass_login=${login}` } });
+    assert.equal(callback.status, 302);
+    const session = cookieValue(callback, "compass_session");
+    assert.ok(session);
+    assert.doesNotMatch(setCookies(callback).join(";"), /Secure|__Host-/);
+    const headers = { Cookie: `compass_session=${session}` };
+    const restored = await ctx.app.request("/api/auth/session", { headers });
+    assert.equal(restored.status, 200);
+    const { csrfToken } = await restored.json() as { csrfToken: string };
+    assert.equal((await ctx.app.request("/api/auth/logout", { method: "POST", headers })).status, 403);
+    assert.equal((await ctx.app.request("/api/auth/logout", { method: "POST", headers: { ...headers, Origin: "http://evil.example", "X-Compass-CSRF": csrfToken } })).status, 403);
+    const logout = await ctx.app.request("/api/auth/logout", { method: "POST", headers: { ...headers, Origin: ctx.origin, "X-Compass-CSRF": csrfToken } });
+    assert.equal(logout.status, 204);
+    assert.match(setCookies(logout).join(";"), /compass_session=.*Max-Age=0/);
+    assert.equal((await ctx.app.request("/api/auth/session", { headers })).status, 401);
+  } finally {
+    await ctx.database.destroy();
+  }
+});
+
 test("設定: remoteの必須値欠落・https以外・不正modeと、trusted-localの非loopback bind・production実行で起動を拒否する（値を出さない）", () => {
   const remote = {
     COMPASS_PUBLIC_ORIGIN: publicOrigin,
@@ -447,6 +478,12 @@ test("設定: remoteの必須値欠落・https以外・不正modeと、trusted-l
     COMPASS_GOOGLE_CLIENT_SECRET: clientSecret,
   };
   const config = loadHumanAuthConfig(remote, { port: 51800 });
+  const http = loadHumanAuthConfig({ ...remote, COMPASS_PUBLIC_ORIGIN: "http://localhost:8787", COMPASS_COOKIE_SECURE: "false" }, { port: 8787 });
+  assert.equal(http.mode, "remote");
+  assert.equal(http.secureCookies, false);
+  assert.equal(http.google?.redirectUri, "http://localhost:8787/auth/google/callback");
+  assert.equal(config.secureCookies, true);
+  assert.throws(() => loadHumanAuthConfig({ ...remote, COMPASS_COOKIE_SECURE: "invalid" }, { port: 8787 }), /COMPASS_COOKIE_SECURE/);
   assert.equal(config.mode, "remote");
   assert.equal(config.host, undefined);
   assert.deepEqual(config.google, { clientId, clientSecret, redirectUri });
@@ -465,12 +502,14 @@ test("設定: remoteの必須値欠落・https以外・不正modeと、trusted-l
   rejects({ ...remote, COMPASS_AUTH_MODE: "anonymous" }, /COMPASS_AUTH_MODE/);
   rejects({ ...remote, COMPASS_REGISTRATION_MODE: "open" }, /closed/);
   rejects({ COMPASS_AUTH_MODE: "trusted-local", COMPASS_HOST: "0.0.0.0" }, /loopback/);
-  rejects({ COMPASS_AUTH_MODE: "trusted-local", COMPASS_GOOGLE_CLIENT_ID: clientId }, /set together/);
+  rejects({ COMPASS_AUTH_MODE: "trusted-local", COMPASS_COOKIE_SECURE: "false", COMPASS_GOOGLE_CLIENT_ID: clientId }, /set together/);
   rejects({ NODE_ENV: "production", COMPASS_AUTH_MODE: "trusted-local", COMPASS_INITIAL_OWNER_EMAIL: ownerEmail }, /production/);
   rejects({ NODE_ENV: " production ", COMPASS_AUTH_MODE: "trusted-local" }, /production/);
   assert.equal(loadHumanAuthConfig({ ...remote, NODE_ENV: "production" }, { port: 51800 }).mode, "remote");
 
-  const local = loadHumanAuthConfig({ COMPASS_AUTH_MODE: "trusted-local" }, { port: 52000 });
+  assert.throws(() => loadHumanAuthConfig({ COMPASS_AUTH_MODE: "trusted-local" }, { port: 52000 }), /https/);
+  assert.equal(loadHumanAuthConfig({ COMPASS_AUTH_MODE: "trusted-local", COMPASS_PUBLIC_ORIGIN: "https://localhost:52000" }, { port: 52000 }).secureCookies, true);
+  const local = loadHumanAuthConfig({ COMPASS_AUTH_MODE: "trusted-local", COMPASS_COOKIE_SECURE: "false" }, { port: 52000 });
   assert.deepEqual([local.host, local.publicOrigin, local.google], ["127.0.0.1", "http://localhost:52000", null]);
 
   assert.throws(() => assertBootstrapConfigured(config, { platformOwnerExists: false }), /COMPASS_INITIAL_OWNER_EMAIL/);
