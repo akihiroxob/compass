@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { request, settle } from "../../api";
 import { consultationPath, taskPath, workspaceConsultationPath } from "../../paths";
@@ -50,7 +50,7 @@ const WorkRef = ({ run }: { run: AgentRun }) => {
 /** run 1件の根拠（Role・scope・run ID・報告元・作業・時刻・終了理由）。 */
 const RunFacts = ({ run, scopeName }: { run: AgentRun; scopeName: (scope: AgentRun["scope"]) => string }) => (
   <dl className="agent-run-facts">
-    <div><dt>Role・範囲</dt><dd>{roleLabel(run.role)} · {run.scope.kind === "workspace" ? "Workspace" : "Project"} {scopeName(run.scope)}</dd></div>
+    <div><dt>Role</dt><dd>{roleLabel(run.role)}{run.scope.kind === "project" && <> · {scopeName(run.scope)}</>}</dd></div>
     <div><dt>run</dt><dd><code>{run.runId}</code></dd></div>
     <div><dt>報告元</dt><dd>{agentRunSourceLabels[run.source]}{run.provider && ` · ${run.provider}`} · {run.reporter.kind === "agent" ? "Agent Credential" : `Runtime ${run.reporter.principalId}`}</dd></div>
     <div><dt>作業</dt><dd><WorkRef run={run} /></dd></div>
@@ -74,12 +74,12 @@ const useRunHistory = (workspaceId: string, principalId: string, reloadKey: numb
 };
 
 /** Agent詳細の実行状況。代表の状態と根拠を出す。Grant・Credential・Claimは別の節で、ここからは参照しない。 */
-export const AgentExecutionSection = ({ execution, scopeName }: { execution: AgentExecution; scopeName: (scope: AgentRun["scope"]) => string }) => (
+export const AgentExecutionSection = ({ execution, scopeName, children }: { execution: AgentExecution; scopeName: (scope: AgentRun["scope"]) => string; children?: ReactNode }) => (
   <section className="detail-section" aria-labelledby="agent-execution-heading">
     <h2 id="agent-execution-heading">実行状況</h2>
     <p className="agent-execution-state"><ExecutionBadge execution={execution} /> {agentExecutionReason(execution, formatTime)}</p>
-    {"run" in execution && <RunFacts run={execution.run} scopeName={scopeName} />}
-    <p className="section-note">{executionObservationNote}</p>
+    {"run" in execution && <details><summary>今回の実行の詳細</summary><RunFacts run={execution.run} scopeName={scopeName} /></details>}
+    {children}
   </section>
 );
 
@@ -93,9 +93,9 @@ export const AgentRunHistorySection = ({ workspaceId, principalId, reloadKey, sc
 }) => {
   const history = useRunHistory(workspaceId, principalId, reloadKey);
   return (
-    <section className="detail-section" aria-labelledby="agent-runs-heading">
-      <h2 id="agent-runs-heading">実行の履歴</h2>
-      <p className="section-note">Runnerが報告した実行（新しい順・最大20件）。業務の経緯（Activity）とは別の記録です。</p>
+    <div>
+      <h3>実行の履歴</h3>
+      <p>Runnerが報告した実行（新しい順・最大20件）。業務の経緯（Activity）とは別の記録です。</p>
       {history === null ? <p className="unset">読み込み中...</p> : !history.ok ? (
         <p className="agent-warning" role="alert">実行の履歴を取得できませんでした: {history.error}</p>
       ) : history.value.runs.length === 0 ? <p className="unset">報告された実行はありません。</p> : (
@@ -108,6 +108,6 @@ export const AgentRunHistorySection = ({ workspaceId, principalId, reloadKey, sc
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 };

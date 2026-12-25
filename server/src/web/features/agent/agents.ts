@@ -26,7 +26,7 @@ export type AgentRoleDefinition = {
 };
 
 /** Grant・Credentialのscope。Workspace GrantとProject Grant、Workspace CredentialとProject Credentialは互いに継承しない。 */
-export type AgentScope = { kind: "workspace" | "project"; id: string; name: string };
+export type AgentScope = { kind: "workspace" | "project"; id: string; name: string; archived?: boolean };
 export const sameScope = (a: Pick<AgentScope, "kind" | "id">, b: Pick<AgentScope, "kind" | "id">) => a.kind === b.kind && a.id === b.id;
 
 /** Grant 1件（scope × Role）。 */
@@ -47,7 +47,7 @@ export type WorkspaceAgent = {
   /** Grantのscope（担当範囲）。Workspaceを先頭に、Projectは一覧の順。 */
   scopes: AgentScope[];
   /** このPrincipalのAgent Credential（Workspace・全Project）。`null`はCredentialを参照する権限が無く、状態を判断しない。 */
-  credentials: (Credential & { scopeName: string })[] | null;
+  credentials: (Credential & { scopeName: string; scopeArchived?: boolean })[] | null;
   credential: PrincipalCredential | null;
   claims: PrincipalClaim[];
 };
@@ -59,7 +59,7 @@ export type WorkspaceAgents = {
 };
 
 /** 読み込めたProject 1件分の入力。 */
-export type ProjectAgentSource = { project: { id: string; name: string }; grants: readonly ScopeGrant[]; credentials: readonly Credential[] | null; tasks: readonly ExecutionTask[] };
+export type ProjectAgentSource = { project: { id: string; name: string; archived?: boolean }; grants: readonly ScopeGrant[]; credentials: readonly Credential[] | null; tasks: readonly ExecutionTask[] };
 
 const credentialRank: Record<PrincipalCredential["status"], number> = { active: 3, expired: 2, revoked: 1, none: 0 };
 
@@ -101,7 +101,7 @@ export const summarizeWorkspaceAgents = (input: {
   ];
   const showCredentials = workspaceCredentials !== null && projects.every((source) => source.credentials !== null);
   const grants = new Map<string, AgentGrant[]>();
-  const credentials = new Map<string, (Credential & { scopeName: string })[]>();
+  const credentials = new Map<string, NonNullable<WorkspaceAgent["credentials"]>>();
   const claims = new Map<string, PrincipalClaim[]>();
   const principalIds = new Set<string>(input.observedPrincipalIds);
   const push = <T,>(map: Map<string, T[]>, key: string, value: T) => map.set(key, [...(map.get(key) ?? []), value]);
@@ -116,7 +116,7 @@ export const summarizeWorkspaceAgents = (input: {
     }
     for (const credential of source.credentials ?? []) {
       if (credential.kind !== "agent") continue;
-      push(credentials, credential.principalId, { ...credential, scopeName: source.scope.name });
+      push(credentials, credential.principalId, { ...credential, scopeName: source.scope.name, ...(source.scope.archived ? { scopeArchived: true } : {}) });
       if (credentialStatus(credential, now) === "active") principalIds.add(credential.principalId);
     }
     for (const task of source.tasks) {
@@ -169,7 +169,7 @@ export const credentialBinding = (agent: Pick<WorkspaceAgent, "scopes" | "creden
   const scopes = [...agent.scopes];
   for (const credential of agent.credentials ?? []) {
     if (credentialStatus(credential, now) !== "active" || scopes.some((scope) => sameScope(scope, credential.scope))) continue;
-    scopes.push({ ...credential.scope, name: credential.scopeName });
+    scopes.push({ ...credential.scope, name: credential.scopeName, ...(credential.scopeArchived ? { archived: true } : {}) });
   }
   return scopes.length === 0 ? { kind: "none" } : scopes.length === 1 ? { kind: "single", scope: scopes[0] } : { kind: "multiple", scopes };
 };
@@ -178,7 +178,7 @@ export const credentialBinding = (agent: Pick<WorkspaceAgent, "scopes" | "creden
 export const agentScopeGroups = (agent: Pick<WorkspaceAgent, "grants" | "scopes" | "credentials">) => {
   const scopes = [...agent.scopes];
   for (const credential of agent.credentials ?? []) {
-    if (!scopes.some((scope) => sameScope(scope, credential.scope))) scopes.push({ ...credential.scope, name: credential.scopeName });
+    if (!scopes.some((scope) => sameScope(scope, credential.scope))) scopes.push({ ...credential.scope, name: credential.scopeName, ...(credential.scopeArchived ? { archived: true } : {}) });
   }
   return scopes.map((scope) => ({
     scope,

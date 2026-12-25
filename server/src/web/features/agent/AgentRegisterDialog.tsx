@@ -76,9 +76,7 @@ export const AgentRegisterDialog = ({ open, onClose, workspace, projects, princi
   const projectRole = isProjectRole(role);
   return (
     <Dialog open={open} onClose={close} title={fixedPrincipalId ? `${fixedPrincipalId} にRoleを割り当てる` : "Agentを登録"}>
-      <p className="section-note">
-        登録はAgent名へRoleを割り当てる（Grantを付与する）操作です。Credentialの発行とAgentの起動はしません。Credentialは登録後にAgentの詳細から発行します。
-      </p>
+      <p className="section-note">Credentialは登録後にAgent詳細から発行してください。Agentの起動は別途必要です。</p>
       {issues.length > 0 && (
         <StateCard tone="error" role="alert"><p className="error-title">入力内容を確認してください</p><ul>{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul></StateCard>
       )}

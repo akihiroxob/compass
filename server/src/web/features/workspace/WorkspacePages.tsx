@@ -4,20 +4,18 @@ import { classifyError, loadFailureMessage, request, settle } from "../../api";
 import { ReasonPanel, useReasonAction } from "../../components/ReasonPanel";
 import { ErrorState, Loading, StateCard } from "../../components/StateCard";
 import { Button, LinkButton } from "../../components/ui";
-import { projectViewPath, workspaceApiPath, workspaceCreatePath, workspaceEditPath, workspaceIntentCreatePath, workspacePath, workspaceProjectCreatePath, workspaceMembersPagePath, workspaceProjectsPath, type WorkspaceSection } from "../../paths";
+import { projectViewPath, workspaceApiPath, workspaceCreatePath, workspaceEditPath, workspacePath, workspaceProjectCreatePath, workspaceProjectsPath, type WorkspaceSection } from "../../paths";
 import { canOperateWorkspace, workspaceDirectionAccess } from "../access";
 import { WorkspaceActivityStream } from "../activity";
-import { WorkspaceAgentDetail, WorkspaceAgentList } from "../agent";
+import { AgentRoleHelp, WorkspaceAgentDetail, WorkspaceAgentList } from "../agent";
 import { WorkspaceWaitingList } from "../consultation";
+import { ApiTokenSettings } from "../credential";
 import { useSession } from "../auth";
-import { CredentialSection } from "../credential";
-import { McpConnectionSection } from "../mcp-connection";
-import { DirectionPanel, loadDirection, loadOutcomeDetail } from "../direction";
-import { AgentSettingsSection } from "../grant";
+import { loadOutcomeDetail } from "../direction";
 import { humanRoleLabels, RoleHelpButton, WorkspaceInvitationSection, WorkspaceMembershipSection, type HumanRole } from "../member";
 import { archiveInit, describeArchiveFailure, parseListStatus, ProjectListSwitch, summarizeReason, validateArchiveReason, type ProjectStatus } from "../project";
 import { useWorkspaceNavigation } from "./WorkspaceContext";
-import { DirectionIntents, WorkspaceOutcomeDetail } from "./WorkspaceDirection";
+import { WorkspaceOutcomeDetail } from "./WorkspaceDirection";
 import { OutcomeOverviewList } from "../outcome";
 import { WorkspaceIntentContent } from "./WorkspaceIntentPage";
 import { WorkspaceList } from "./WorkspaceList";
@@ -60,7 +58,6 @@ const WorkspaceFrame = ({ section, title, children }: { section: WorkspaceSectio
         <>
           {title !== null && (
             <div className="detail-hero project-hero">
-              <p className="eyebrow">{section === "overview" && title === undefined ? "Workspace概要" : `Workspace · ${value.workspace.name}`}</p>
               <h1>{title ?? (section === "overview" ? value.workspace.name : workspaceSectionLabels[section])}</h1>
               {section === "overview" && title === undefined && (
                 <>
@@ -69,7 +66,6 @@ const WorkspaceFrame = ({ section, title, children }: { section: WorkspaceSectio
                 </>
               )}
               {value.workspace.status === "archived" && <p><span className="status-badge muted">アーカイブ済み</span></p>}
-              <p className="section-note">あなたのWorkspaceでのRole: {humanRoleLabels[value.myRole]}</p>
             </div>
           )}
           {value.workspace.status === "archived" && (
@@ -134,29 +130,21 @@ const ManageSection = ({ workspace, myRole, reload }: { workspace: Workspace; my
   );
 };
 
-/** 概要。見出しにMission・Vision（フレーム）、本文は現状の概要・ビジネス目標・プロダクト・対応待ち（`WorkspaceOverview`）。Workspaceの管理は設定に置く。 */
-const OverviewContent = ({ workspace, myRole }: { workspace: Workspace; myRole: HumanRole }) => <WorkspaceOverview workspace={workspace} myRole={myRole} />;
+/** 概要。戦略値と、現状の概要・ビジネス目標・プロダクト・対応待ちをまとめる。 */
+const OverviewContent = ({ workspace, myRole }: { workspace: Workspace; myRole: HumanRole }) => <>
+  <WorkspaceOverview workspace={workspace} myRole={myRole} />
+  <TextList title="判断の原則" values={workspace.principles} />
+  <TextList title="制約" values={workspace.constraints} />
+</>;
 
-/**
- * 方向。Mission・Vision、Intent（Active・過去）→ Outcome → Target Project別のWork、Principles・Constraints。いずれもWorkspaceが正本で、
- * Target別のStory・Taskは件数だけを出し、本文は各OutcomeのWorkspace詳細で各ProjectのExecution閲覧から読む。
- */
-const DirectionContent = ({ workspace, myRole }: { workspace: Workspace; myRole: HumanRole }) => {
-  const { value, error } = useLoad(workspace.id, () => Promise.all([loadDirection(workspace.id), settle(loadProjects(workspace.id), workspaceNotFound)]), workspaceNotFound);
-  return (
-    <>
-      <DirectionPanel mission={workspace.mission} vision={workspace.vision} />
-      {value && <OutcomeOverviewList workspaceId={workspace.id} intents={[...value[0].activeIntents, ...value[0].pastIntents]} projects={value[1]} />}
-      <section className="detail-section intent-section" aria-labelledby="workspace-direction-intent-heading">
-        <h2 id="workspace-direction-intent-heading">ビジネス目標（Intent）とActive Outcome</h2>
-        <p className="section-note">IntentはHumanが今実現したい状態、OutcomeはIntentへ近づくために達成すべき観測可能な状態です。OutcomeはWorkspaceに属し、Target ProjectのStoryが貢献します。</p>
-        {workspaceDirectionAccess(workspace, myRole) === "allowed" && <div className="action-row"><LinkButton size="sm" to={workspaceIntentCreatePath(workspace.id)}>目標を作成</LinkButton></div>}
-        {error ? <ErrorState message={`Intent・Outcomeの読み込みに失敗しました: ${error}`} /> : !value ? <Loading /> : <DirectionIntents workspaceId={workspace.id} direction={value[0]} projects={value[1]} canEdit={workspaceDirectionAccess(workspace, myRole) === "allowed"} />}
-      </section>
-      <TextList title="Principles" values={workspace.principles} />
-      <TextList title="Constraints" values={workspace.constraints} />
-    </>
-  );
+/** Outcome一覧。絞り込み用の目標名とProject名だけを取得し、目標別の詳細や評価を先読みしない。 */
+const DirectionContent = ({ workspace }: { workspace: Workspace }) => {
+  const { value, error } = useLoad(workspace.id, () => Promise.all([
+    request<{ intents: { id: string; title: string }[] }>(workspaceApiPath(workspace.id, "/intents")),
+    settle(loadProjects(workspace.id), workspaceNotFound),
+  ]), workspaceNotFound);
+  if (error) return <ErrorState message={`Outcome一覧の読み込みに失敗しました: ${error}`} />;
+  return !value ? <Loading /> : <OutcomeOverviewList workspaceId={workspace.id} intents={value[0].intents} projects={value[1]} />;
 };
 
 const outcomeNotFound = "Outcomeが見つからないか、このWorkspaceを閲覧する権限がありません。";
@@ -194,16 +182,6 @@ const ProjectsContent = ({ workspace, myRole }: { workspace: Workspace; myRole: 
   );
 };
 
-/** 所属Projectのview（記録・設定）への導線。 */
-const ProjectViewLinks = ({ workspace, view, hint }: { workspace: Workspace; view: "records" | "settings"; hint: string }) => {
-  const { value, error } = useWorkspaceProjects(workspace.id, "active");
-  return error ? <ErrorState message={`Projectの読み込みに失敗しました: ${error}`} /> : !value ? <Loading /> : value.length === 0 ? <p className="unset">activeなProjectはありません。</p> : (
-    <ul className="link-list workspace-project-links">
-      {value.map((project) => <li key={project.id}><Link to={projectViewPath(project.id, view)}><span>{project.name}</span><small>{hint}</small></Link></li>)}
-    </ul>
-  );
-};
-
 /**
  * Workspaceの記録の対象Projectと`project_resource`参照の表示先。Workspaceの所属Project（archivedを含む）で、Workspace Membershipで読める。
  * 取得できなければnull（Project名・参照はIDだけを出す）。
@@ -228,51 +206,29 @@ const ActivityContent = ({ workspace }: { workspace: Workspace }) => {
   return ready ? <WorkspaceActivityStream workspaceId={workspace.id} projects={projects} resources={resources} /> : <Loading />;
 };
 
-/**
- * 設定。Workspace scopeのMember（Workspace Membership）・Direction Agent（Workspace Grant）・Workspace Credentialと、Project別の
- * アクセス（各Projectの設定）への導線。ProjectのAgentのRole割当・Credentialは
- * ここで変更しない。導線の表示は`myRole`で決め、拒否は常にserverが行う。
- */
+/** Workspaceの基本情報・方針・ライフサイクルと、外部接続用API Tokenを扱う。 */
 const SettingsContent = ({ workspace, myRole, reload }: { workspace: Workspace; myRole: HumanRole; reload: () => void }) => {
-  const archived = workspace.status === "archived";
-  const canManageCredential = canOperateWorkspace(myRole, "credential.manage");
-  const scope = { kind: "workspace", id: workspace.id } as const;
   return (
     <>
-      <div className="fixed-note">
-        <p>ここではWorkspaceの基本情報・方向の編集と、Directionを担うAgentとCredentialを管理します。HumanのMemberとRoleは<Link to={workspaceMembersPagePath(workspace.id)}>Member管理</Link>で扱い、配下のすべてのProjectに同じく適用されます。Workspace・全ProjectのAgentの一覧・登録・Credentialは<Link to={workspacePath(workspace.id, "agents")}>Agent管理</Link>でまとめて扱えます（Runtime Credentialはここと各Projectの設定で扱います）。</p>
-      </div>
       <section className="detail-section" aria-labelledby="workspace-basics-heading">
-        <h2 id="workspace-basics-heading">基本情報・方向</h2>
+        <h2 id="workspace-basics-heading">基本情報・方針</h2>
         <dl className="intent-facts">
           <dt>Workspace名</dt><dd>{workspace.name}</dd>
           <dt>Mission</dt><dd>{workspace.mission}</dd>
           <dt>Vision</dt><dd>{workspace.vision || <span className="unset">未設定</span>}</dd>
         </dl>
       </section>
-      <TextList title="Principles" values={workspace.principles} />
-      <TextList title="Constraints" values={workspace.constraints} />
+      <TextList title="判断の原則" values={workspace.principles} />
+      <TextList title="制約" values={workspace.constraints} />
       <ManageSection workspace={workspace} myRole={myRole} reload={reload} />
-      <McpConnectionSection scope={scope} workspaceId={workspace.id} canManageCredentials={canManageCredential} />
-      <AgentSettingsSection scope={scope} readOnly={archived || !canOperateWorkspace(myRole, "grant.manage")} showCredentials={canManageCredential} />
-      {canManageCredential ? <CredentialSection scope={scope} readOnly={archived} /> : (
-        <section className="detail-section" aria-labelledby="workspace-credential-heading">
-          <h2 id="workspace-credential-heading">Agent・Runtime Credential</h2>
-          <p className="section-note">WorkspaceのCredentialの一覧・発行・取消は、Workspaceのadministrator以上が行います。あなたのRole（{humanRoleLabels[myRole]}）では表示されません。</p>
-        </section>
-      )}
-      <section className="detail-section" aria-labelledby="workspace-project-access-heading">
-        <h2 id="workspace-project-access-heading">Projectのアクセス</h2>
-        <p className="section-note">Story・Taskを担うAgent（Manager・Worker・Reviewer）の割当とCredentialは、Agent管理または各Projectの設定で管理します。HumanのMemberとRoleはMember管理で扱い、配下のすべてのProjectに適用されます。</p>
-        <ProjectViewLinks workspace={workspace} view="settings" hint="Agent・Credentialを開く" />
-      </section>
+      {canOperateWorkspace(myRole, "credential.manage") && <ApiTokenSettings key={workspace.id} workspace={workspace} />}
     </>
   );
 };
 
 export const WorkspaceOverviewPage = () => <WorkspaceFrame section="overview">{(workspace, myRole) => <OverviewContent workspace={workspace} myRole={myRole} />}</WorkspaceFrame>;
 export const WorkspaceIntentPage = () => <WorkspaceFrame section="overview" title={null}>{(workspace, myRole) => <WorkspaceIntentContent workspace={workspace} canEdit={workspaceDirectionAccess(workspace, myRole) === "allowed"} />}</WorkspaceFrame>;
-export const WorkspaceDirectionPage = () => <WorkspaceFrame section="direction">{(workspace, myRole) => <DirectionContent workspace={workspace} myRole={myRole} />}</WorkspaceFrame>;
+export const WorkspaceDirectionPage = () => <WorkspaceFrame section="direction">{(workspace) => <DirectionContent workspace={workspace} />}</WorkspaceFrame>;
 export const WorkspaceOutcomePage = () => <WorkspaceFrame section="direction">{(workspace, myRole) => <OutcomeContent workspace={workspace} myRole={myRole} />}</WorkspaceFrame>;
 export const WorkspaceConsultationsPage = () => <WorkspaceFrame section="consultations">{(workspace) => <WorkspaceWaitingList workspaceId={workspace.id} basePath={workspacePath(workspace.id, "consultations")} />}</WorkspaceFrame>;
 export const WorkspaceProjectsPage = () => <WorkspaceFrame section="projects">{(workspace, myRole) => <ProjectsContent workspace={workspace} myRole={myRole} />}</WorkspaceFrame>;
@@ -290,7 +246,6 @@ const MembersContent = ({ workspace, myRole, reload }: { workspace: Workspace; m
   return (
     <>
       <div className="list-toolbar">
-        <LinkButton variant="secondary" size="sm" to={workspacePath(workspace.id, "settings")}>設定へ戻る</LinkButton>
         <RoleHelpButton workspaceName={workspace.name} size="sm" />
       </div>
       <p className="section-note">変更・除外・招待は、{workspace.name}と配下のすべてのProjectの利用に反映されます。</p>
@@ -307,5 +262,7 @@ const MembersContent = ({ workspace, myRole, reload }: { workspace: Workspace; m
   );
 };
 
-export const WorkspaceMembersPage = () => <WorkspaceFrame section="settings" title="Member">{(workspace, myRole, reload) => <MembersContent workspace={workspace} myRole={myRole} reload={reload} />}</WorkspaceFrame>;
+export const WorkspaceMembersPage = () => <WorkspaceFrame section="members">{(workspace, myRole, reload) => <MembersContent workspace={workspace} myRole={myRole} reload={reload} />}</WorkspaceFrame>;
 export const WorkspaceSettingsPage = () => <WorkspaceFrame section="settings">{(workspace, myRole, reload) => <SettingsContent workspace={workspace} myRole={myRole} reload={reload} />}</WorkspaceFrame>;
+
+export const WorkspaceAgentRolesPage = () => <WorkspaceFrame section="agents" title="Agentヘルプ">{(workspace) => <AgentRoleHelp workspaceId={workspace.id} />}</WorkspaceFrame>;

@@ -9,7 +9,7 @@ import type { HumanRole } from "../member";
 import { agentRunsPath, type AgentRuns } from "./agentRuns";
 import { summarizeWorkspaceAgents, type ProjectAgentSource, type ScopeGrant, type WorkspaceAgents } from "./agents";
 
-export type AgentProject = { id: string; name: string };
+export type AgentProject = { id: string; name: string; status?: "active" | "archived" };
 
 export type LoadedWorkspaceAgents = {
   agents: WorkspaceAgents;
@@ -30,10 +30,10 @@ const loadProject = (project: AgentProject, showCredentials: boolean): Promise<P
     request<{ grants: ScopeGrant[] }>(grantsPath(project.id)),
     showCredentials ? request<{ credentials: Credential[] }>(credentialsPath(project.id)) : Promise.resolve(null),
     request<ExecutionOverview>(executionPath(project.id)),
-  ]).then(([{ grants }, credentials, overview]) => ({ project, grants, credentials: credentials?.credentials ?? null, tasks: overview.tasks }));
+  ]).then(([{ grants }, credentials, overview]) => ({ project: { ...project, archived: project.status === "archived" }, grants, credentials: credentials?.credentials ?? null, tasks: overview.tasks }));
 
 /**
- * WorkspaceのAgent管理の読込。Workspace Grant・Workspace Credentialと、activeな所属ProjectごとのProject Grant・Project Credential・
+ * WorkspaceのAgent管理の読込。Workspace Grant・Workspace Credentialと、全所属ProjectのProject Grant・Project Credential・
  * Claim（`execution`）と、Workspaceの実行観測（`agent-runs`）を既存のWeb APIから読み、Principalごとにまとめる。CredentialはWorkspaceのadministrator以上にだけ読む
  * （Project CredentialもWorkspace MembershipのRoleで認可される）。Projectごとの読込失敗は空と区別して残す。
  */
@@ -48,7 +48,7 @@ export const useWorkspaceAgents = (workspace: { id: string; name: string }, myRo
     return Promise.all([
       request<{ grants: ScopeGrant[] }>(scopeGrantsPath(scope)),
       showCredentials ? request<{ credentials: Credential[] }>(scopeCredentialsPath(scope)) : Promise.resolve(null),
-      request<{ projects: AgentProject[] }>(workspaceApiPath(workspace.id, "/projects")),
+      Promise.all((["active", "archived"] as const).map((status) => request<{ projects: AgentProject[] }>(workspaceApiPath(workspace.id, `/projects${status === "archived" ? "?status=archived" : ""}`)))).then((pages) => ({ projects: pages.flatMap((page) => page.projects) })),
       settle(request<AgentRuns>(agentRunsPath(workspace.id)), "実行観測を読む権限がありません。"),
     ])
       .then(async ([{ grants }, credentials, { projects }, runsPart]) => {
@@ -57,7 +57,7 @@ export const useWorkspaceAgents = (workspace: { id: string; name: string }, myRo
         const failedProjects = parts.flatMap(({ project, part }) => (part.ok ? [] : [{ project, error: part.error }]));
         const agents = summarizeWorkspaceAgents({ workspace, workspaceGrants: grants, workspaceCredentials: credentials?.credentials ?? null, projects: loadedProjects, now: fetchedAt, observedPrincipalIds: runsPart.ok ? runsPart.value.runs.map((run) => run.principalId) : [] });
         const runs = runsPart.ok ? runsPart.value : { error: runsPart.error };
-        if (isCurrent()) setState({ key, loaded: { agents, projects, failedProjects, runs, fetchedAt }, error: null, pending: false });
+        if (isCurrent()) setState({ key, loaded: { agents, projects: projects.filter((project) => project.status !== "archived"), failedProjects, runs, fetchedAt }, error: null, pending: false });
       })
       .catch((reason: unknown) => {
         if (isCurrent()) setState({ key, loaded: null, error: loadFailureMessage(classifyError(reason), "Workspaceが見つからないか、このWorkspaceを閲覧する権限がありません。"), pending: false });

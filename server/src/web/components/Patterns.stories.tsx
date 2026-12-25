@@ -20,7 +20,6 @@ export const Toolbar: Story = {
     return <div className="list-toolbar">
       <ViewSwitch size="sm" label="表示" items={[{ key: "open", label: "未完了", to: "/", current: pathname === "/", count: 3 }, { key: "all", label: "すべて", to: "/all", current: pathname === "/all", count: 8 }]} />
       <LinkButton size="sm" to="/new">追加</LinkButton>
-      <Button size="sm" variant="secondary">再読込</Button>
     </div>;
   },
 };
@@ -72,7 +71,6 @@ export const ColumnsInNarrowParent: Story = {
 function SampleColumns() {
   return <PageColumns
     main={<>
-      <div className="claim-holder-toolbar"><span>検証用の取得時刻</span><Button size="sm" variant="secondary">再読込</Button></div>
       <SampleSection title="次の行動">
         <p className="next-action-summary">確認が必要な項目が2件あります。</p>
         <ul className="next-action-list">

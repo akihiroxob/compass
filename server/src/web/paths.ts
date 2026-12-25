@@ -26,15 +26,15 @@ export const taskCreatePath = (projectId: string, storyId?: string) =>
 export const storyCreatePath = (projectId: string) => `/projects/${projectId}/stories/new`;
 export const storyEditPath = (projectId: string, storyId: string) => `/projects/${projectId}/stories/${storyId}/edit`;
 
-export const workspaceSections = ["overview", "direction", "consultations", "projects", "activity", "agents", "settings"] as const;
+export const workspaceSections = ["overview", "direction", "consultations", "projects", "activity", "agents", "members", "settings"] as const;
 export type WorkspaceSection = (typeof workspaceSections)[number];
 
 /** Workspaceの画面のpath。概要はWorkspaceのpathそのもの。 */
 export const workspacePath = (workspaceId: string, section: WorkspaceSection = "overview") =>
   `/workspaces/${workspaceId}${section === "overview" ? "" : `/${section}`}`;
 
-/** WorkspaceのMember管理。Humanの所属・招待・Roleは設定配下の1画面で扱い、Projectには置かない。 */
-export const workspaceMembersPagePath = (workspaceId: string) => `${workspacePath(workspaceId, "settings")}/members`;
+/** WorkspaceのMember管理。Humanの所属・招待・Roleを扱い、Projectには置かない。 */
+export const workspaceMembersPagePath = (workspaceId: string) => workspacePath(workspaceId, "members");
 
 /** WorkspaceのAgent詳細。一覧はWorkspaceの「Agent管理」。principalIdは`/`や空白を含み得るためURLエンコードする。 */
 export const workspaceAgentPath = (workspaceId: string, principalId: string) => `${workspacePath(workspaceId, "agents")}/${encodeURIComponent(principalId)}`;
@@ -79,3 +79,6 @@ export type ProjectMenuView = (typeof projectMenuViews)[number];
 /** viewのURL。`hash`はview内の要素（Task・Role行など）のid。 */
 export const projectViewPath = (projectId: string, view: ProjectView, hash?: string) =>
   `/projects/${projectId}?view=${view}${hash ? `#${hash}` : ""}`;
+
+/** Agent Roleの参照ページ。Role選択中の入力を保持したまま別タブでも開ける。 */
+export const workspaceAgentRolesPath = (workspaceId: string, role?: string) => `${workspacePath(workspaceId, "agents")}/help/roles${role ? `#role-${encodeURIComponent(role)}` : ""}`;

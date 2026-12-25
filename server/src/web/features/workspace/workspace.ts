@@ -39,11 +39,12 @@ export const workspaceSectionLabels: Record<WorkspaceSection, string> = {
   projects: "Project",
   activity: "Activity",
   agents: "Agent管理",
+  members: "Member管理",
   settings: "設定",
 };
 
 /** Workspaceのメニューの項目と順序。Projectはメニューの「Project」の階層から開く（一覧の画面は各画面の導線から開く）。 */
-export const workspaceMenuSections = ["overview", "consultations", "direction", "activity", "agents", "settings"] as const satisfies readonly WorkspaceSection[];
+export const workspaceMenuSections = ["overview", "consultations", "direction", "activity", "agents", "members", "settings"] as const satisfies readonly WorkspaceSection[];
 
 /**
  * URLから現在位置を読む。Workspaceの画面はWorkspace IDと項目、Project配下の画面はProject ID（所属Workspaceは取得して解決する）と、
@@ -88,7 +89,7 @@ export const parseShellLocation = (pathname: string, search = ""): ShellLocation
           : rest === "agents" && /^[^/]+$/.test(subPage)
             ? "agents"
           : rest === "settings" && subPage === "members"
-            ? "settings"
+            ? "members"
           : subPage === "" ? workspaceSections.find((value) => value === rest && value !== "overview") ?? null : null;
     return { kind: "workspace", workspaceId: id, section };
   }

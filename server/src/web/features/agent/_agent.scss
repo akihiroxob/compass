@@ -1,7 +1,7 @@
 // WorkspaceのAgent管理（features/agent）。Role・担当範囲・Grant・Credential・Claimを別の項目で並べ、狭い画面では縦に積む。
 @use "../../styles/mixins" as *;
 
-.agent-role-cards, .role-skills, .agent-list, .agent-scope-links {
+.agent-role-cards, .role-skills, .agent-list {
   @include unstyled-list;
   display: grid;
 }
@@ -37,7 +37,6 @@
 // 登録・Credential操作の入口はPCだけに置く（表示の制御で、認可はserverが行う）。
 .agent-pc-only { @include narrow { display: none !important; } }
 
-.agent-toolbar .agent-fetched-at { margin-right: auto; color: var(--color-text-muted); font-size: var(--text-note); font-variant-numeric: tabular-nums; }
 .agent-roles { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 
 // 一覧。PCは「名前・Role・担当範囲」と「実行状況・Credential・現在の作業」の列、狭い画面は縦に積む。
@@ -83,16 +82,6 @@
 .agent-facts, .agent-dialog-facts { display: grid; gap: var(--space-sm); }
 .agent-dialog-facts { margin-bottom: var(--space-sm); }
 
-// 詳細。担当と実行状況を2列、狭い画面は縦に積む。
-.agent-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
-  margin-bottom: var(--space-md);
-  > .detail-section { margin: 0; }
-  @include narrow { grid-template-columns: minmax(0, 1fr); }
-}
-.agent-scope-links { gap: var(--space-2xs); }
 .agent-scope-group + .agent-scope-group { margin-top: var(--space-md); }
 .agent-scope-group h3 { margin: var(--space-md) 0 0; font-size: var(--text-body); }
 .agent-section-head {
@@ -104,11 +93,9 @@
   margin-bottom: var(--space-sm);
   h2 { margin: 0; }
 }
-.agent-intro p, .agent-contract-note p { margin: 0; }
-.agent-intro p + p, .agent-contract-note p + p { margin-top: var(--space-2xs); }
-.agent-credential-summary { margin: var(--space-sm) 0 0; font-size: var(--text-note); small { margin-left: var(--space-xs); color: var(--color-text-muted); } }
+.agent-contract-note p { margin: 0; }
+.agent-contract-note p + p { margin-top: var(--space-2xs); }
 // `.section-note`は見出し直下用の負のmarginを持つため、状態の行の後では通常の間隔に戻す。
-.agent-credential-summary + .section-note { margin-top: var(--space-xs); }
 .agent-warning { margin: var(--space-sm) 0 0; color: var(--color-danger); font-size: var(--text-note); }
 
 // 実行状況（報告された観測）。badgeの後に観測時刻・理由、詳細ではrunの根拠と履歴を並べる。

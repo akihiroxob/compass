@@ -25,7 +25,7 @@ flowchart LR
 | style | 入口`app/main.scss`。共有は`styles/`、部品・組合せUI・app・Featureのstyleはそれぞれのdirectoryのpartial（[style](#style)） |
 | 検査 | `npm run check:ui`（`server/tests/uiStructure.test.ts`・`server/tests/support/uiStructure.ts`） |
 
-依存はapp → Feature → 共通層（`components/`・`web`直下）の向きだけにする。共通層は業務の型・判定を持たず、共通UIは自身のpropsの形だけを定義する（例: `ListInputs`のリンク行）。appは各Featureの公開入口と共通層を使ってよい。FeatureはappとShellの枠に依存せず、共通層はFeature・appに依存しない。`components/ui`は`react`・`react-router-dom`と同じディレクトリ内だけに依存し、Feature・app・API・業務概念を参照しない。
+依存はapp → Feature → 共通層（`components/`・`web`直下）の向きだけにする。共通層は業務の型・判定を持たず、共通UIは自身のpropsの形だけを定義する（例: `ListInputs`のリンク行）。appは各Featureの公開入口と共通層を使ってよい。FeatureはappとShellの枠に依存せず、共通層はFeature・appに依存しない。`components/ui`は`react`・`react-router-dom`・`lucide-react`と同じディレクトリ内だけに依存し、Feature・app・API・業務概念を参照しない。
 
 ## 入口・Provider・layout
 
@@ -34,7 +34,7 @@ flowchart LR
 | 起動 | `app/main.tsx` | `index.html`の入口。`StrictMode`・`BrowserRouter`・全体のstyle（`app/main.scss`）を読み、`App`を描画する |
 | routing | `app/App.tsx` | 全routeを定義し、各Featureの画面を公開入口から割り当てる。`/login`・`/invite`は`PublicLayout`、それ以外（未定義のURLの`NotFoundPage`を含む）は`AuthenticatedLayout`の子route |
 | Session無しの枠 | `app/AppLayout.tsx`の`PublicLayout` | Shellのheaderに`SessionMenu`（auth）だけを出す。Session復元中・接続失敗は、同じ枠（`PublicFrame`）を`AuthGate`の`layout`として渡して表示する |
-| ログイン後の枠 | `app/AppLayout.tsx`の`AuthenticatedLayout` | `AuthGate`（auth。Sessionの復元・未ログイン時のログイン画面への移動）→ `WorkspaceNavigationProvider`（workspace。URLから現在のWorkspace）→ Shellの順に合成し、Shellの`switcher`へ`WorkspaceSwitcher`、`navigation`へ`WorkspaceNav`・`WorkspaceProjectNav`、`session`へ`SessionMenu`、`account`へ`SessionAvatar`を渡す。Workspace一覧（`/`）とWorkspace作成（`/workspaces/new`）では`navigation`を渡さず、左メニューとスマホのメニューボタンを表示しない。メニューにはWorkspaceの切替と、そのWorkspace・Projectの項目を表示する。画面は`Outlet`へ描画する |
+| ログイン後の枠 | `app/AppLayout.tsx`の`AuthenticatedLayout` | `AuthGate`（auth。Sessionの復元・未ログイン時のログイン画面への移動）→ `WorkspaceNavigationProvider`（workspace。URLから現在のWorkspace）→ Shellの順に合成し、Shellの`switcher`へ`WorkspaceSwitcher`、`navigation`へ`WorkspaceNav`・`WorkspaceProjectNav`、`session`へ`SessionMenu`、`account`へ`SessionAvatar`、`footer`へ`WorkspaceRoleFooter`を渡す。Workspace一覧（`/`）とWorkspace作成（`/workspaces/new`）では`navigation`を渡さず、左メニューとスマホのメニューボタンを表示しない。メニューにはWorkspaceの切替と、そのWorkspace・Projectの項目を表示する。自分のWorkspaceでのRoleはメニュー下部に「Role: Owner」の形式で表示し、本文の見出しにはWorkspace名の補助表示と自分のRoleを重ねない。画面は`Outlet`へ描画する |
 | 枠の表示 | `components/Shell.tsx` | 上端のheader（brand・Session）・メニュー・本文の配置とskip linkだけを持つ表示部品。`navigation`を渡すとDesktopは左のメニュー、狭い画面（700px以下）はheaderの名前アイコン（`account`）の右のメニューボタンから右端の`Dialog`で同じメニューと`session`を開く。省略するとheaderだけになる |
 | 認可ゲート | `features/access/`の`ProjectOperationGate`・`WorkspaceDirectionGate` | 作成・編集の画面を直接開いたときに操作できなければ、フォームの代わりに理由と戻り先を出す。枠はroute layoutが持つ |
 
@@ -50,7 +50,7 @@ Featureの画面は`<main>`から始まる本文だけを返し、Shell・Provid
 | `intent`・`outcome`・`decision`・`research`・`adr` | 各Directionの型・入力検証・変換（`intent.ts`・`outcome.ts`・`decision.ts`・`research.ts`・`adr.ts`）と画面 |
 | `workspace` | Workspaceの型・ナビゲーション（`workspace.ts`）・入力検証（`workspaceForm.ts`）・所属Projectの取得（`workspaceProjects.ts`）と画面 |
 | `consultation` | 相談の型・scope別のWeb API path・横断一覧のquery・表示の判定（`consultation.ts`）、一覧の行（`ConsultationList.tsx`）、Project詳細の「判断待ち」（`ConsultationSection.tsx`）、横断した判断待ちとWorkspaceの「対応待ち」（`ConsultationInboxPage.tsx`。Workspaceは`workspaceId`を固定して同じ一覧を使う）と相談詳細（`ConsultationDetailPage.tsx`） |
-| `mcp-connection` | Workspace／Project設定のMCP接続案内。現在のoriginから接続URLを生成し、対象ID・scopeに応じたRole・BearerヘッダーのJSON例・Role Contextの確認方法を表示する。tokenの入力・保存・発行は行わない |
+| `mcp-connection` | Agent詳細のMCP接続案内。担当scopeと割当済みRoleに応じた接続URL・対象ID・BearerヘッダーのJSON例を表示する。接続手順とRole Contextの確認方法はAgentヘルプに置く。tokenの入力・保存・発行は行わない |
 | `execution`・`activity`・`agent`・`grant`・`credential`・`member`・`auth` | 各機能の型・API取得・画面 |
 
 公開入口は2種類とする。
@@ -59,6 +59,10 @@ Featureの画面は`<main>`から始まる本文だけを返し、Shell・Provid
 - `model.ts`: 純粋な型・関数だけの入口。他Featureの純関数のmodule（`.ts`）が読み、`.tsx`へ推移的に依存しない。必要なFeatureだけが持つ（`access`・`credential`・`direction`・`execution`・`grant`）。`index.ts`は`model.ts`を再exportする。
 
 Feature内のfileは自身の`index`を経由せず内部fileを直接参照する。Feature間の依存は非循環にする。逆向きの連携が必要な場合は、構造型（必要な項目だけの型）で受けるか、appがslotで合成する（例: Task詳細のWorkspaceパンくずは`app/App.tsx`が`TaskDetailPage`の`workspaceCrumbs`へ`WorkspaceBreadcrumbItems`を渡す）。テストはFeatureの内部fileを直接読んでよい（`server/tests`は検査対象外）。
+
+アイコンは[Lucide React](https://lucide.dev/guide/react/getting-started)に統一し、使うアイコンを名前付きでimportする。意味が伝わる補助操作はアイコンで表示する。コピーには共通のIconButtonを使い、読み上げ名とツールチップに操作名を残す。通常画面には再読込ボタンと取得時刻を置かず、最新情報はブラウザのリロードで取得する。保存後の自動再取得と、取得失敗時の再試行は残す。ナビゲーションの項目名や登録・発行・取消など、対象や結果を確認する必要がある操作は文字で表示する。
+
+モーダル内の操作ボタンは、画面幅やフォームの種類によらず右寄せにそろえる。
 
 ## 基本部品
 
@@ -72,7 +76,7 @@ Feature内のfileは自身の`index`を経由せず内部fileを直接参照す�
 | `TextArea` | `<textarea>`の標準属性とref（`className`・`style`を除く） | `<textarea class="textarea">`。高さは`rows` |
 | `Select` | `<select>`の標準属性とref（`className`・`style`・`size`・`multiple`を除く）、`size`。選択肢は`<option>`・`<optgroup>`を子に渡す | `<select class="select">`。nativeの矢印を消し、共通の矢印を右端から`--field-select-arrow-inset`（14px）内側に描き、右paddingを`--field-select-padding-right`（42px）にして文字と矢印の領域を分ける |
 | `Checkbox` | `<input type="checkbox">`の標準属性とref、`children`（label） | `<label class="checkbox">`で包んだcheckbox |
-| `IconButton` | `<button>`の標準属性とref（`className`・`style`・`children`・`aria-label`を除く）、`icon`（`close`・`menu`）・`label`（読み上げ名、必須） | `<button class="icon-button" aria-label>`とSVGのアイコン。操作領域は`--control-icon-size`（44px）の正方形 |
+| `IconButton` | `<button>`の標準属性とref（`className`・`style`・`children`・`aria-label`を除く）、`icon`（`close`・`menu`・`refresh`・`copy`）・`label`（読み上げ名、必須）・`pending` | `<button class="icon-button" aria-label>`とSVGのアイコン。操作領域は`--control-icon-size`（44px）の正方形。labelを標準のツールチップにも使い、pending中はdisabled・aria-busyを付ける |
 | `Dialog` | `open`・`onClose`・`title`（読み上げ名。`header`が無ければ見出し）・`header`（×と同じ行に置く内容）・`placement`（`center`既定・`end`）・`id`・`children` | nativeの`<dialog class="dialog">`を`showModal`で開く。右上の×（`IconButton`、読み上げ名「閉じる」）・Escape・背景のclickで`onClose`を呼び、閉じた後は開いた操作へfocusを戻す。文字の「閉じる」ボタンは置かない。`end`は右端の全高 |
 | `Fieldset` | `<fieldset>`の標準属性とref（`className`・`style`を除く）、`legend`・`required`（`true`で「必須」、文字列でその文言）・`children`（複数の入力部品） | `<fieldset class="fieldset">`と`<legend>`。`Field`と同じ必須表示 |
 
@@ -91,7 +95,7 @@ URLで表す遷移と表示切替はリンクのままにし、新しいタブ�
 
 | 操作 | 使うもの |
 | --- | --- |
-| 画面を変えない操作（再読込・さらに読む・開閉・確定・取消） | `Button`。開閉は`aria-expanded`を付ける。送信中・読込中は`pending` |
+| 画面を変えない操作（さらに読む・開閉・確定・取消） | `Button`。開閉は`aria-expanded`を付ける。送信中・読込中は`pending` |
 | 画面へ移るボタンの見た目の導線（作成・編集・ホームへ・別タブでログイン） | `LinkButton`（`target="_blank"`等の`Link`のpropsを渡せる） |
 | 一覧の表示の切替（status・絞り込み） | `ViewSwitch` |
 | 本文・一覧・カードの中のリンク、戻る・パンくず | 通常の`Link`（`text-link`・`back-link`・`breadcrumb`・カードのclass）。ボタンにしない |
@@ -101,7 +105,7 @@ URLで表す遷移と表示切替はリンクのままにし、新しいタブ�
 
 `<button>`の個別の例外は置かない（`uiButtonExceptions`は空）。Workspaceの切替は`Select`を使う。
 
-個別の対象（Story・Repository等）に紐づく操作はその対象のカード・区画の中、ページ全体の操作（追加・再読込等）はページ上部に置き、操作だけの独立した区画を作らない。
+個別の対象（Story・Repository等）に紐づく操作はその対象のカード・区画の中、ページ全体の操作（追加等）はページ上部に置き、操作だけの独立した区画を作らない。
 
 ### フォームの組立て
 
@@ -159,9 +163,14 @@ URLで表す遷移と表示切替はリンクのままにし、新しいタブ�
 
 | 画面 | 構成 |
 | --- | --- |
-| Workspaceの概要 | 見出し → Mission・Visionの帯 → 主列（取得時刻・再読込、要対応、現在地、最近の記録）・補助列（Project、Agent、Workspaceの管理） |
-| Workspaceの方向（メニュー「Outcome」） | Mission・Visionの帯 → Outcome一覧（目標をまたぐ検索・絞り込み・ページング。条件はURLのqueryに保持） → Intent・Active Outcome → Principles・Constraints |
-| Projectの概要 | 見出し（更新時刻・Roleを1行）→ タブ → 主列（取得時刻・再読込、次の行動、貢献するOutcome、最近の記録）・補助列（実行境界、実行状況、Claim保持中） |
+| Workspaceの概要 | 見出し・Mission・Vision → 現状の概要（事実・仮説・提案）→ ビジネス目標（観測値・目標値・7日の推移）→ プロダクト → 対応待ち → 判断の原則・制約。目標の作成と詳細への導線を置く |
+| WorkspaceのOutcome一覧 | 目標をまたぐOutcome一覧。目的・提供状況・効果・Task進捗・止まっている問題・関連Projectを表示し、検索・目標・問題による絞り込みとページングを備える。条件はURLのqueryに保持する |
+| Workspaceの目標詳細 | 目標の内容・版履歴 → 観測値・推移 → Agentの説明 → 関連Outcome。権限があり目標がactiveなら、目標の編集とOutcome追加の導線を置く |
+| Workspaceの設定 | 基本情報・方針、判断の原則・制約、Workspaceの編集・アーカイブ、API Token。Member管理へのリンクとAgentの設定は置かない |
+| Member管理 | サイドメニューの独立項目。参加者の検索・Role変更・除外、招待、Roleの説明を扱う。操作はWorkspaceと配下の全Projectに適用する |
+| Agent管理 | Workspace・全所属ProjectのAgent一覧と登録。Roleの責務・定義・Skill・用語は「Agentヘルプ」へ分け、一覧・詳細から開く。Agent登録・Role割当のモーダルにはRoleの説明と説明へのリンクを表示しない。Agent詳細は担当パネルを置かず、Role割当をGrantにまとめる。実行状況の区画に現在の作業（Claim）を表示し、実行の履歴は折りたたまずに表示し、今回の実行の詳細だけを折りたたむ。実行状況の見方はAgent詳細に置かず、ヘルプ側にまとめる。現在のWorkspace名は繰り返さず、担当先の区別に必要なProject名を表示する。外部接続用のAPI TokenはWorkspace設定で管理する |
+| Agent詳細 | 実行状況・現在の作業・実行履歴・Grant・Agent Credential・担当scopeとRoleに合ったMCP接続設定。接続手順と確認方法はAgentヘルプから開く |
+| Projectの概要 | 見出し（更新時刻・Roleを1行）→ タブ → 主列（次の行動、貢献するOutcome、最近の記録）・補助列（実行境界、実行状況、Claim保持中） |
 | Projectの方向・実行・判断待ち・記録・設定 | 本文の幅を概要とそろえ（`main`の既定幅）、設定の入力欄は`.grant-form`で40remまでに抑える |
 | Task詳細 | パンくず → 見出し・操作 → 主列（相談待ち、差戻し理由、Task受入とOutcome評価、Comment、変更履歴）・補助列（概要: Story・相関ID・Claim等）。狭い画面では補助列（担当）を先に出す |
 | Project一覧（Workspace・参加中） | 内容の高さのカードを`auto-fill`（最小17rem）で並べる |

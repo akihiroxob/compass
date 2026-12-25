@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { LinkButton } from "../../components/ui";
+import { workspaceAgentRolesPath, workspacePath } from "../../paths";
+import { McpConnectionHelp } from "../mcp-connection";
+import { executionObservationNote } from "./AgentExecution";
 import { classifyError, loadFailureMessage, request } from "../../api";
 import { ErrorState, Loading } from "../../components/StateCard";
 import { statusBadgeClass } from "../../statusTone";
@@ -55,7 +60,7 @@ const RoleDefinitionDetails = ({ role }: { role: AgentRole }) => {
 const RoleList = ({ roles }: { roles: readonly AgentRole[] }) => (
   <ul className="agent-role-cards">
     {roles.map((role) => (
-      <li key={role}>
+      <li key={role} id={`role-${role}`}>
         <div className="agent-role-card-head"><strong>{grantRoleLabels[role]}</strong><span>{agentRoleDescriptions[role]}</span></div>
         <RoleDefinitionDetails role={role} />
       </li>
@@ -76,3 +81,32 @@ export const AgentRoleSection = () => (
     <RoleList roles={projectAgentRoles} />
   </section>
 );
+
+/** 一覧・詳細・Role選択から同じ参照ページを開く。 */
+export const AgentRoleHelpLink = ({ workspaceId, role, newTab = false }: { workspaceId: string; role?: AgentRole; newTab?: boolean }) => (
+  <LinkButton variant="secondary" size="md" to={workspaceAgentRolesPath(workspaceId, role)} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined}>Agentヘルプ{newTab ? "（別タブ）" : ""}</LinkButton>
+);
+
+/** Agentの操作画面から分離した参照ページ。定義とSkillは必要なRoleだけ開いて取得する。 */
+export const AgentRoleHelp = ({ workspaceId }: { workspaceId: string }) => {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+  return <>
+    <p><Link to={workspacePath(workspaceId, "agents")}>Agent一覧へ戻る</Link></p>
+    <McpConnectionHelp />
+    <AgentRoleSection />
+    <section className="detail-section" aria-label="Agent管理の用語">
+      <h2>Agent管理の用語</h2>
+      <dl className="agent-facts">
+        <div><dt>Role</dt><dd>Agentが担当する責務です。</dd></div>
+        <div><dt>Grant</dt><dd>WorkspaceまたはProjectで、AgentにRoleを割り当てたものです。割当・取消ではAgentは起動・停止しません。</dd></div>
+        <div><dt>Credential</dt><dd>AgentがCompassへ接続するための資格です。登録後にAgent詳細から発行します。</dd></div>
+        <div><dt>Claim</dt><dd>Agentが保持している、Taskの期限付きの作業権です。</dd></div>
+      </dl>
+      <h3>実行状況の見方</h3>
+      <p>{executionObservationNote}</p>
+    </section>
+  </>;
+};

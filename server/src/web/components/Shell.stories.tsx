@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 const SampleNavigation = () => {
   const { pathname } = useLocation();
-  const items = [["/", "概要"], ["/waiting", "対応待ち"], ["/outcomes", "Outcome"], ["/activity", "Activity"], ["/agents", "Agent管理"], ["/settings", "設定"]];
+  const items = [["/", "概要"], ["/waiting", "対応待ち"], ["/outcomes", "Outcome"], ["/activity", "Activity"], ["/agents", "Agent管理"], ["/members", "Member管理"], ["/settings", "設定"]];
   return <nav aria-label="Workspace 検証"><ul>{items.map(([to, label]) => <li key={to}><Link to={to} aria-current={pathname === to ? "page" : undefined}>{label}</Link></li>)}</ul></nav>;
 };
 
@@ -28,7 +28,7 @@ export const WithMenu: Story = {
       {...args}
       switcher={<Select aria-label="Workspaceを切り替える" defaultValue="a"><option value="a">Taneru</option><option value="b">Petari</option></Select>}
       navigation={<SampleNavigation />}
-      footer={<Link to="/">Workspace一覧</Link>}
+      footer={<p className="section-note">Role: Owner</p>}
     >
       <main><h1>本文</h1><p>狭い画面ではheader右のメニューから開きます。</p></main>
     </Shell>

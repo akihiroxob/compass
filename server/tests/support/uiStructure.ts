@@ -25,7 +25,7 @@ const primitiveComponents = new Set(["Button", "IconButton", "Dialog", "LinkButt
 const nativeInputTags = new Set(["input", "textarea", "select"]);
 const toolbarClass = "list-toolbar";
 const isCatalogStory = (path: string) => path.endsWith(".stories.tsx");
-const primitiveExternalImports = new Set(["react", "react-router-dom"]);
+const primitiveExternalImports = new Set(["react", "react-router-dom", "lucide-react"]);
 
 const attribute = (element: ts.JsxOpeningLikeElement, name: string) =>
   element.attributes.properties.find((property): property is ts.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText() === name);
@@ -102,7 +102,7 @@ const checkToolbar = (source: UiSource, tree: ts.SourceFile, toolbar: ts.JsxOpen
     const tag = element.tagName.getText(tree);
     const at = location(source.path, tree, element);
     if (["a", "Link", "NavLink", "button"].includes(tag)) { errors.push(`${at}: 操作列（.${toolbarClass}）に<${tag}>を直接置かず、sizeを持つ部品を使う`); continue; }
-    if (!/^[A-Z]/.test(tag)) continue;
+    if (!/^[A-Z]/.test(tag) || tag === "IconButton") continue;
     const size = literalAttribute(element, "size");
     if (size === null) { errors.push(`${at}: 操作列（.${toolbarClass}）の<${tag}>にsizeを文字列で指定する`); continue; }
     sizes.set(size, [...(sizes.get(size) ?? []), tag]);

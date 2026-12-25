@@ -67,6 +67,8 @@ D1向けの配布SQLは`npm run db:prepare:d1`で`database/.generated/d1-migrati
 
 WorkersでのWeb UI・API・MCPの起動、D1への明示migration、Google認証、mainへのPushによる配置設定は[Cloudflareへの配置](docs/cloudflare-deployment.md)を参照してください。`npm run worker:build`でアップロードせず配布物を検査できます。
 
+ローカルのWorkers開発は`npm run worker:dev`で起動します。ソースの変更を検知して再ビルドし、成功するとブラウザを自動で再読み込みします。開発用の配信ファイルは通常のbuildと分けるため、起動中に`npm run build`を実行しても削除されません。更新はページ全体の再読込です。
+
 リリース前の開発DBは再作成できます。マイグレーション履歴がない既存DBは自動変更しません。必要なデータを確認したうえで、新しいDBへマイグレーションを適用してください。
 
 portが使用中なら既存プロセスを停止せず、同じ認証設定に`PORT=52000`等を加えて起動します。開発用の`npm run dev`はserverとViteを起動します。Viteの画面を使う場合は、そのoriginを`COMPASS_PUBLIC_ORIGIN`へ指定してください。
@@ -103,14 +105,14 @@ Sessionは発行から7日または無操作24時間で失効します。secret�
 - Workspaceの「概要」「方向」で現在地・要対応・Intent・Outcome・Target別のWork・Evidence・Evaluation・Direction Decisionを確認する。Intent・Outcome・固定成功条件の登録・編集画面は所属Projectの画面（`/projects/:projectId/intents/…`）から開き、保存先は所属Workspaceになる。Target ProjectはStrategistがMCPで設定し、Web UIは参照だけを提供する。
 - Workspaceの「記録」でDirectionの判断の履歴、Projectの「記録」でStory・Task等の履歴を確認する。
 - Projectのeditor以上はStory / Taskの手動起票・編集、Taskの受入・差戻し・取消・Commentを行う。Outcome handoff管理下のStory / Taskは直接編集できない。編集は変更前後とともにChange Logへ残り、「最近の変更」で確認できる。
-- Workspaceのadministrator以上はWorkspaceの「設定」でDirection Role（Strategist・Researcher・Evaluator）のGrant・Workspace Credentialを、Projectのadministrator以上はProjectの「設定」でAgent Grant（Manager・Worker・Reviewer）・Project Credentialを管理する。memberの一覧はviewer以上が参照できる。
-- Workspaceのownerは「設定」でHumanの招待・Role変更・除外を行う。同じRoleが配下の全Projectにも適用される。Workspace / ProjectのarchiveはWorkspaceのownerだけが行う。AgentのWorkspace / Project Grantは互いに継承しない。
+- Workspaceのadministrator以上は「Agent管理」で、WorkspaceとProjectのAgent登録・Role割当・Credentialを管理する。WorkspaceとProjectのGrantは互いに継承しない。外部接続用のAPI TokenはWorkspaceの「設定」で管理する。Memberの一覧はviewer以上が参照できる。
+- Workspaceのownerは「Member管理」でHumanの招待・Role変更・除外を行う。同じRoleが配下の全Projectにも適用される。Workspace / ProjectのarchiveはWorkspaceのownerだけが行う。
 
 archived Workspace / Projectは参照専用です。WorkspaceのarchiveはSelectorの一覧から外し、所属Projectをarchiveしません。Projectのarchiveは所属Workspaceを変えません。復帰・物理削除は提供していません。通常操作にCLIやDBの直接編集は使いません。
 
 ## Agentの接続
 
-Projectの「設定」でAgent名にManager・Worker・ReviewerのRole Grantを付け、同じAgent名のAgent Credentialを発行します。発行直後に一度だけ表示されるtokenをMCP clientへ渡します。
+Workspaceの「Agent管理」でAgent名にRoleと担当範囲を割り当て、Agent詳細でCredentialを発行します。担当範囲に応じたMCP接続URL・Role・JSON設定例もAgent詳細で確認できます。発行直後に一度だけ表示されるtokenをMCP clientへ渡します。
 
 ```bash
 export COMPASS_AGENT_TOKEN="cmp_agent.<id>.<secret>"
@@ -136,7 +138,7 @@ remote modeでは有効なCredentialが必要で、Project / IntentのHuman用�
 
 ## Runtimeの接続
 
-RuntimeにはAgentとは別のCredentialとscopeを発行します。Credentialは発行したWorkspaceまたはProjectだけで使え、互いに転用できません。Workspace Runtime CredentialはWorkspaceの「設定」、Project Runtime CredentialはProjectの「設定」で発行します。
+OrchestratorやCIなどの外部プログラムには、HTTP API・MCPで共通して使うAPI Tokenを発行します。Workspaceの「設定」の発行フォームで、対象のWorkspaceまたはProject・Token名・許可する操作・有効期限を指定します。発行済みTokenの一覧には発行先を併記し、フォームの対象選択と切り離して表示します。tokenは発行したWorkspaceまたはProjectだけで使え、互いに転用できません。発行・更新・取消は同じ画面で行います。内部の種別は`runtime`、形式は`cmp_runtime.<id>.<secret>`で、既存の接続契約を維持しています。
 
 | 用途 | MCP | Credential |
 | --- | --- | --- |

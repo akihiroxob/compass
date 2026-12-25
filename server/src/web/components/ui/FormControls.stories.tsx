@@ -45,3 +45,12 @@ export const States: Story = {
     <Fieldset legend="無効な選択肢" disabled><Checkbox defaultChecked>チェック済み</Checkbox><Checkbox>未チェック</Checkbox></Fieldset>
   </div>,
 };
+
+/** Activityの期間フィルターと同じ、ラベルと日付入力の並び。 */
+export const InlineDates: Story = {
+  render: () => <div className="action-row">
+    <Field label="開始日" layout="inline"><TextInput type="date" size="sm" defaultValue="2026-11-01" max="2026-11-26" /></Field>
+    <Field label="終了日" layout="inline"><TextInput type="date" size="sm" defaultValue="2026-11-26" min="2026-11-01" /></Field>
+    <Field label="未入力" layout="inline"><TextInput type="date" size="sm" /></Field>
+  </div>,
+};

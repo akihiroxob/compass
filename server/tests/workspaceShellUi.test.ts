@@ -51,8 +51,9 @@ test("現在位置はURLだけから読み、深いURLの再読込でも同じWo
   assert.deepEqual(parseShellLocation("/"), { kind: "none" });
 });
 
-test("メニューは概要→対応待ち→Outcome→Activity→Agent管理→設定、Projectの階層は概要・開発詳細・リリース履歴・設定", () => {
-  assert.deepEqual(workspaceMenuSections.map((section) => workspaceSectionLabels[section]), ["概要", "対応待ち", "Outcome", "Activity", "Agent管理", "設定"]);
+test("メニューでAgent・Member管理を独立させ、接続用tokenの管理は設定で扱う", () => {
+  assert.deepEqual(workspaceMenuSections.map((section) => workspaceSectionLabels[section]), ["概要", "対応待ち", "Outcome", "Activity", "Agent管理", "Member管理", "設定"]);
+  assert.deepEqual(parseShellLocation("/workspaces/ws-1/runtimes"), { kind: "workspace", workspaceId: "ws-1", section: null });
   assert.deepEqual(projectMenuViews.map((view) => projectViewLabels[view]), ["概要", "開発詳細", "リリース履歴", "設定"]);
 });
 
@@ -102,9 +103,10 @@ test("現在のWorkspaceは一覧（active）を優先し、一覧に無けれ�
   assert.equal(resolveCurrentWorkspace([taneru], {}, null), null);
 });
 
-test("Member管理は設定の項目に属し、Projectにはない", async () => {
+test("Member管理は独立したメニュー項目で、旧URLでも同じ項目を選ぶ", async () => {
   const { parseShellLocation } = await import("../src/web/features/workspace/workspace.ts");
   const { workspaceMembersPagePath } = await import("../src/web/paths.ts");
-  assert.equal(workspaceMembersPagePath("ws-1"), "/workspaces/ws-1/settings/members");
-  assert.deepEqual(parseShellLocation("/workspaces/ws-1/settings/members"), { kind: "workspace", workspaceId: "ws-1", section: "settings" });
+  assert.equal(workspaceMembersPagePath("ws-1"), "/workspaces/ws-1/members");
+  assert.deepEqual(parseShellLocation("/workspaces/ws-1/members"), { kind: "workspace", workspaceId: "ws-1", section: "members" });
+  assert.deepEqual(parseShellLocation("/workspaces/ws-1/settings/members"), { kind: "workspace", workspaceId: "ws-1", section: "members" });
 });

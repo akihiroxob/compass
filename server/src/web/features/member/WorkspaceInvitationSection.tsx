@@ -3,7 +3,7 @@ import { classifyError, describeActionFailure, loadFailureMessage, request, with
 import { FormErrorSummary, fieldProps, invalidFieldIds, type FormError } from "../../components/FormErrorSummary";
 import { ReasonPanel, useReasonAction } from "../../components/ReasonPanel";
 import { ErrorState, Loading } from "../../components/StateCard";
-import { Button, Field, Select, TextInput } from "../../components/ui";
+import { IconButton, Button, Field, Select, TextInput } from "../../components/ui";
 import { statusBadgeClass } from "../../statusTone";
 import {
   defaultInvitationExpiryHours,
@@ -72,7 +72,7 @@ const IssuedInvitation = ({ issued, onDismiss }: { issued: InvitationResponse; o
       </Field>
       <div className="form-actions">
         <Button variant="secondary" onClick={onDismiss}>閉じる</Button>
-        <Button onClick={() => void copy()}>リンクをコピー</Button>
+        <IconButton icon="copy" label="リンクをコピー" onClick={() => void copy()} />
       </div>
       {copied && <p className="grant-notice">{copied}</p>}
     </div>

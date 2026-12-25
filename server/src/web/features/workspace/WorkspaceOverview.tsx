@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { request, settle, type Part } from "../../api";
 import { Loading, ErrorState } from "../../components/StateCard";
-import { Button, LinkButton } from "../../components/ui";
+import { LinkButton } from "../../components/ui";
 import { projectViewPath, workspaceApiPath, workspaceIntentCreatePath, workspaceProjectCreatePath, workspacePath, workspaceIntentPath } from "../../paths";
 import { canOperateWorkspace } from "../access";
 import type { InboxPage } from "../consultation";
-import { WorkCounts, type TargetWork } from "../direction";
-import { formatTime } from "../execution";
 import {
   IntentGoalCard,
   itemKindLabels,
@@ -72,14 +70,6 @@ export const ProjectName = ({ projectId, projects, view }: { projectId: string; 
 
 export const openProjects = (projects: Part<OverviewProject[]>) =>
   projects.ok ? projects.value.map(({ project }) => ({ id: project.id, status: project.status })) : [];
-
-export const TargetRow = ({ target, projects }: { target: TargetWork; projects: Part<OverviewProject[]> }) => (
-  <li>
-    <ProjectName projectId={target.projectId} projects={projects} view="work" />
-    <WorkCounts work={target.work} />
-  </li>
-);
-
 
 const summaryKinds = ["fact", "hypothesis", "proposal"] as const;
 
@@ -161,12 +151,9 @@ const Products = ({ workspace, myRole, projects }: { workspace: Workspace; myRol
  */
 export const WorkspaceOverview = ({ workspace, myRole }: { workspace: Workspace; myRole: HumanRole }) => {
   const [data, setData] = useState<OverviewData | null>(null);
-  const [pending, setPending] = useState(false);
   const load = useCallback((isCurrent: () => boolean = () => true) => {
-    setPending(true);
     return loadOverview(workspace.id)
-      .then((loaded) => { if (isCurrent()) setData(loaded); })
-      .finally(() => { if (isCurrent()) setPending(false); });
+      .then((loaded) => { if (isCurrent()) setData(loaded); });
   }, [workspace.id]);
   useEffect(() => {
     let current = true;
@@ -178,10 +165,6 @@ export const WorkspaceOverview = ({ workspace, myRole }: { workspace: Workspace;
   const canWrite = workspace.status === "active" && canOperateWorkspace(myRole, "direction.write");
   return (
     <div className="workspace-overview-page">
-      <div className="claim-holder-toolbar">
-        <span>{formatTime(data.fetchedAt)} 取得</span>
-        <Button variant="secondary" size="sm" pending={pending} onClick={() => void load()}>{pending ? "読み込み中..." : "再読込"}</Button>
-      </div>
       <section className="detail-section" aria-labelledby="workspace-summary-heading">
         <h2 id="workspace-summary-heading">現状の概要</h2>
         <CurrentSummary workspaceId={workspace.id} goals={data.goals} />

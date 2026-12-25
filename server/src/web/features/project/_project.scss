@@ -1,6 +1,21 @@
 // Project詳細（features/project）。方向・概要の進み具合。
 @use "../../styles/mixins" as *;
 
+// Project詳細の貢献OutcomeとTarget Project。
+.outcome-positions, .target-works { @include unstyled-list; display: grid; }
+.outcome-positions {
+  margin-bottom: var(--space-sm);
+  > li { @include list-item; overflow-wrap: anywhere; }
+  .section-label { margin: var(--space-sm) 0 var(--space-xs); }
+  p { margin: 0; }
+}
+.outcome-position-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) 1rem; font-weight: 700; }
+.target-works {
+  gap: var(--space-2xs);
+  li { padding: var(--space-2xs) var(--space-sm); border-left: 3px solid var(--color-line-soft); }
+  small { display: block; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+}
+
 .position-work {
   font-variant-numeric: tabular-nums;
   display: flex;
