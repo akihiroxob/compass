@@ -2,6 +2,16 @@
 
 Projectの方向と実行を管理するアプリケーションです。HumanはWeb UI、AgentはMCPから操作します。
 
+```mermaid
+flowchart LR
+  H[Human] --> UI[Web UI]
+  UI --> S[Compass Server]
+  O[Orchestrator] -->|MCPで現在状態を取得| S
+  O -->|専門Roleを起動| A[Agent]
+  R[Ralph] -->|Worker・Reviewerを起動| A
+  A -->|MCP| S
+```
+
 ## ドキュメント
 
 - [文書一覧](docs/README.md)
@@ -11,13 +21,21 @@ Projectの方向と実行を管理するアプリケーションです。Human�
 - [Orchestrator](orchestrator/README.md)
 - [Ralph](ralph/README.md)
 
-以下は現在の実装の利用方法です。npm workspacesの`server/`がWeb UI・API・MCPを提供し、`packages/organization`・`packages/direction`・`packages/work`・`packages/access`・`packages/activity`・`packages/shared`の業務コードを配線します（`packages/organization`はWorkspace・Projectを所有します。Workspaceの公開入口はHuman向けWeb APIの作成・参照・更新・既存WorkspaceへのProject追加・archiveと、それを使うWeb UIのWorkspace Selector・Shell・作成/編集/Project追加/archiveの導線です。Mission等はWorkspace administratorがWorkspaceの更新で変更し、Projectの更新では受け取りません。Projectのarchiveは所属Workspaceの状態を変えません）。`orchestrator/`はProject横断の現在状態から専門RoleのAgentを起動する独立したBatchで、ServerとはMCPだけで接続します。`ralph/`はWorker / ReviewerのAgentを1 Taskずつ起動する独立したLoopで、同じくMCPだけで接続します。`manager`の名前は維持します。実装変更はWacha経由で行います。
+以下は現在の実装の利用方法です。
+
+npm workspacesの`server/`がWeb UI・API・MCPを提供し、`packages/organization`・`packages/direction`・`packages/work`・`packages/access`・`packages/activity`・`packages/shared`の業務コードを配線します。`packages/organization`はWorkspace・Projectを所有します。
+
+Workspaceの公開入口はHuman向けWeb APIの作成・参照・更新・既存WorkspaceへのProject追加・archiveと、それを使うWeb UIのWorkspace Selector・Shell・作成/編集/Project追加/archiveの導線です。Mission等はWorkspace administratorがWorkspaceの更新で変更し、Projectの更新では受け取りません。Projectのarchiveは所属Workspaceの状態を変えません。
+
+`orchestrator/`はProject横断の現在状態から専門RoleのAgentを起動する独立したBatchで、ServerとはMCPだけで接続します。`ralph/`はWorker / ReviewerのAgentを1 Taskずつ起動する独立したLoopで、同じくMCPだけで接続します。
+
+`manager`の名前は維持します。実装変更はWacha経由で行います。
 
 ## 起動
 
 ```bash
 npm install
-COMPASS_AUTH_MODE=trusted-local COMPASS_INITIAL_OWNER_EMAIL=you@example.com npm start
+COMPASS_AUTH_MODE=trusted-local COMPASS_COOKIE_SECURE=false COMPASS_INITIAL_OWNER_EMAIL=you@example.com npm start
 ```
 
 `npm start`はWeb UI（`server/src/web`）を`server/public/`へbuildしてから、repo rootをcwdとしてHono server（`server/src/main.ts`）を起動します。同じportで以下を提供します。
@@ -31,7 +49,13 @@ COMPASS_AUTH_MODE=trusted-local COMPASS_INITIAL_OWNER_EMAIL=you@example.com npm 
 
 ブラウザで`/login`を開き、初期ownerのemailでログインします。trusted-localはloopback限定の開発用で、emailの本人確認を行いません。`NODE_ENV=production`では起動を拒否します。
 
-設定項目は [.env.example](.env.example) を参照してください。 `COMPASS_DEPLOY_REVISION`にデプロイしたCompassの40桁のGit SHAを指定すると、Role・Skillの取得結果とAgent管理画面へ参考情報として表示します。未設定または不正な値は不明として扱います。起動ディレクトリに`.env`があればserverが読み込みます。`.env.example`自体は読み込みません。`PORT`は`.env`読込前に確定するため、シェルの環境変数として渡してください。既定portは51800、`COMPASS_DB_PATH`はSQLiteの保存先、`COMPASS_CLAIM_TTL_MS`はClaim有効期間（既定30分）です。Server・CLIは必要なschemaが準備済みであることを前提に動作します。
+設定項目は [.env.example](.env.example) を参照してください。
+
+`COMPASS_DEPLOY_REVISION`にデプロイしたCompassの40桁のGit SHAを指定すると、Role・Skillの取得結果とAgent管理画面へ参考情報として表示します。未設定または不正な値は不明として扱います。
+
+起動ディレクトリに`.env`があればserverが読み込みます。`.env.example`自体は読み込みません。`PORT`は`.env`読込前に確定するため、シェルの環境変数として渡してください。
+
+既定portは51800、`COMPASS_DB_PATH`はSQLiteの保存先、`COMPASS_CLAIM_TTL_MS`はClaim有効期間（既定30分）です。Server・CLIは必要なschemaが準備済みであることを前提に動作します。
 
 保守用のGrant CLIは`cli/`、DBのマイグレーションツールとSQLは`database/`に置きます。CLIは既存packageのUse Caseを呼び、Serverには依存しません。
 
@@ -42,6 +66,8 @@ SQLite DBの準備には`COMPASS_DB_PATH=/path/to/compass.db npm run db:migrate`
 D1向けの配布SQLは`npm run db:prepare:d1`で`database/.generated/d1-migrations/`へ生成します。共通SQL（`database/migrations/`）とD1専用SQL（`database/d1/migrations/`）の内容・ファイル名を維持し、同名の衝突はエラーにします。このコマンドはDBへ適用しません。生成物はGit管理せず、SQLの正本を直接編集します。
 
 WorkersでのWeb UI・API・MCPの起動、D1への明示migration、Google認証、mainへのPushによる配置設定は[Cloudflareへの配置](docs/cloudflare-deployment.md)を参照してください。`npm run worker:build`でアップロードせず配布物を検査できます。
+
+ローカルのWorkers開発は`npm run worker:dev`で起動します。ソースの変更を検知して再ビルドし、成功するとブラウザを自動で再読み込みします。開発用の配信ファイルは通常のbuildと分けるため、起動中に`npm run build`を実行しても削除されません。更新はページ全体の再読込です。
 
 リリース前の開発DBは再作成できます。マイグレーション履歴がない既存DBは自動変更しません。必要なデータを確認したうえで、新しいDBへマイグレーションを適用してください。
 
@@ -60,9 +86,16 @@ COMPASS_INITIAL_OWNER_EMAIL=owner@example.com \
 npm start
 ```
 
-公開originはhttps必須で、TLSは前段のproxy等で終端します。proxyはOriginとCookieを転送してください。必須設定が欠けると起動を拒否します。
+Secure Cookieは認証モードに関係なく既定で有効になり、公開originはHTTPSを指定します。TLSは前段のproxy等で終端します。HTTPで開発する場合は`COMPASS_COOKIE_SECURE=false`を明示します。proxyはOriginとCookieを転送してください。必須設定が欠けると起動を拒否します。
 
-登録は招待制です。初期ownerがログインした後、Workspaceの「設定」の招待欄からWorkspaceのownerが招待を発行し、表示されたリンクを相手へ渡します。メール送信は行いません。相手は招待先emailのGoogleアカウントでログインし、そのWorkspaceのMemberになって配下のすべてのProjectを招待のRoleで利用します。MemberのRole変更・除外はWorkspaceの「設定」で行います。platform ownerにWorkspace Membershipを迂回する権限はありません。
+登録は招待制です。
+
+1. 初期ownerがログインします。
+2. Workspaceのownerが、Workspaceの「設定」の招待欄から招待を発行します。
+3. 表示されたリンクを相手へ渡します。メール送信は行いません。
+4. 相手が招待先emailのGoogleアカウントでログインします。そのWorkspaceのMemberになって、配下のすべてのProjectを招待のRoleで利用します。
+
+MemberのRole変更・除外はWorkspaceの「設定」で行います。platform ownerにWorkspace Membershipを迂回する権限はありません。
 
 Sessionは発行から7日または無操作24時間で失効します。secretはリポジトリへ保存しません。認証・権限・Cookie・CSRFの詳細は [認証仕様](docs/step-6-human-auth-design.md) を参照してください。
 
@@ -72,14 +105,14 @@ Sessionは発行から7日または無操作24時間で失効します。secret�
 - Workspaceの「概要」「方向」で現在地・要対応・Intent・Outcome・Target別のWork・Evidence・Evaluation・Direction Decisionを確認する。Intent・Outcome・固定成功条件の登録・編集画面は所属Projectの画面（`/projects/:projectId/intents/…`）から開き、保存先は所属Workspaceになる。Target ProjectはStrategistがMCPで設定し、Web UIは参照だけを提供する。
 - Workspaceの「記録」でDirectionの判断の履歴、Projectの「記録」でStory・Task等の履歴を確認する。
 - Projectのeditor以上はStory / Taskの手動起票・編集、Taskの受入・差戻し・取消・Commentを行う。Outcome handoff管理下のStory / Taskは直接編集できない。編集は変更前後とともにChange Logへ残り、「最近の変更」で確認できる。
-- Workspaceのadministrator以上はWorkspaceの「設定」でDirection Role（Strategist・Researcher・Evaluator）のGrant・Workspace Credentialを、Projectのadministrator以上はProjectの「設定」でAgent Grant（Manager・Worker・Reviewer）・Project Credentialを管理する。memberの一覧はviewer以上が参照できる。
-- Workspaceのownerは「設定」でHumanの招待・Role変更・除外を行う。同じRoleが配下の全Projectにも適用される。Workspace / ProjectのarchiveはWorkspaceのownerだけが行う。AgentのWorkspace / Project Grantは互いに継承しない。
+- Workspaceのadministrator以上は「Agent管理」で、WorkspaceとProjectのAgent登録・Role割当・Credentialを管理する。WorkspaceとProjectのGrantは互いに継承しない。外部接続用のAPI TokenはWorkspaceの「設定」で管理する。Memberの一覧はviewer以上が参照できる。
+- Workspaceのownerは「Member管理」でHumanの招待・Role変更・除外を行う。同じRoleが配下の全Projectにも適用される。Workspace / ProjectのarchiveはWorkspaceのownerだけが行う。
 
 archived Workspace / Projectは参照専用です。WorkspaceのarchiveはSelectorの一覧から外し、所属Projectをarchiveしません。Projectのarchiveは所属Workspaceを変えません。復帰・物理削除は提供していません。通常操作にCLIやDBの直接編集は使いません。
 
 ## Agentの接続
 
-Projectの「設定」でAgent名にManager・Worker・ReviewerのRole Grantを付け、同じAgent名のAgent Credentialを発行します。発行直後に一度だけ表示されるtokenをMCP clientへ渡します。
+Workspaceの「Agent管理」でAgent名にRoleと担当範囲を割り当て、Agent詳細でCredentialを発行します。担当範囲に応じたMCP接続URL・Role・JSON設定例もAgent詳細で確認できます。発行直後に一度だけ表示されるtokenをMCP clientへ渡します。
 
 ```bash
 export COMPASS_AGENT_TOKEN="cmp_agent.<id>.<secret>"
@@ -105,7 +138,7 @@ remote modeでは有効なCredentialが必要で、Project / IntentのHuman用�
 
 ## Runtimeの接続
 
-RuntimeにはAgentとは別のCredentialとscopeを発行します。Credentialは発行したWorkspaceまたはProjectだけで使え、互いに転用できません。Workspace Runtime CredentialはWorkspaceの「設定」、Project Runtime CredentialはProjectの「設定」で発行します。
+OrchestratorやCIなどの外部プログラムには、HTTP API・MCPで共通して使うAPI Tokenを発行します。Workspaceの「設定」の発行フォームで、対象のWorkspaceまたはProject・Token名・許可する操作・有効期限を指定します。発行済みTokenの一覧には発行先を併記し、フォームの対象選択と切り離して表示します。tokenは発行したWorkspaceまたはProjectだけで使え、互いに転用できません。発行・更新・取消は同じ画面で行います。内部の種別は`runtime`、形式は`cmp_runtime.<id>.<secret>`で、既存の接続契約を維持しています。
 
 | 用途 | MCP | Credential |
 | --- | --- | --- |
@@ -115,7 +148,9 @@ RuntimeにはAgentとは別のCredentialとscopeを発行します。Credential�
 | 公開確認の記録 | `record_publication`（Web API `POST /api/projects/:projectId/publications`） | Project Runtime Credential（`publication:write`） |
 | Orchestrator向けの現在状態 | `get_workspace_orchestration_state` | Workspace Runtime Credential（`runtime:state:read`） |
 
-eventの`nextCursor`はページ送り専用で、再開位置には使いません。再開は`resumeCursor`または0から行います。配送はat-least-onceで、ack再送には同じ`attemptId`を使います。Task受入をOutcome達成として扱わず、Evidenceを評価へ渡します。
+eventの`nextCursor`はページ送り専用で、再開位置には使いません。再開は`resumeCursor`または0から行います。
+
+配送はat-least-onceで、ack再送には同じ`attemptId`を使います。Task受入をOutcome達成として扱わず、Evidenceを評価へ渡します。
 
 Orchestrator（[orchestrator/README.md](orchestrator/README.md)）はWorkspace Runtime Credentialで読む`get_workspace_orchestration_state`の現在状態から起動を判断し（Workspace RoleはWorkspace、managerはTarget Projectを対象に、scopeごとのAgent Credential設定で起動する）、Activity cursorやRuntime eventのcursorをworkflow checkpointにしません。Intent作成時にResearch Requestは自動で作られず、OrchestratorがStrategistを起動してResearchの要否を判断させます。実Agentを起動した運用・Lv6自律運転は未検証です。
 

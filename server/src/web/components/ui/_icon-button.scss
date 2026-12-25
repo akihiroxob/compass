@@ -16,5 +16,7 @@
   cursor: pointer;
   transition: color var(--motion-fast), background-color var(--motion-fast);
   &:hover { color: var(--color-text); background: var(--color-brand-soft); }
+  &:disabled { opacity: .5; cursor: default; }
+  &:disabled:hover { background: transparent; }
   &[aria-expanded="true"] { color: var(--color-brand); }
 }

@@ -1,6 +1,17 @@
 # UIカタログ
 
-製品の共通部品の用途・API・使用例・状態を、Storybook React/Viteで確認する。製品と同じtoken・SCSSを読むため、[Web UIの視覚方針](web-ui.md#視覚方針)（青藍・白・青灰色、サンセリフ）がカタログと製品の両方へ同じbuildで反映される。[ムードボード](design/compass-moodboard-blue.png)は視覚方向の参照であり、架空のデータ・進捗率・Agent表示は業務仕様にしない。情報構造・密度の参照は`/Users/aokayama/git/compass-prototype`（ローカル参照URL `http://localhost:8443/`）。現行の配置・API・UI検査は[Web UI](web-ui.md)を正本とする。
+製品の共通部品の用途・API・使用例・状態を、Storybook React/Viteで確認する。
+
+製品と同じtoken・SCSSを読むため、[Web UIの視覚方針](web-ui.md#視覚方針)（青藍・白・青灰色、サンセリフ）がカタログと製品の両方へ同じbuildで反映される。
+
+[ムードボード](design/compass-moodboard-blue.png)は視覚方向の参照であり、架空のデータ・進捗率・Agent表示は業務仕様にしない。情報構造・密度の参照は`/Users/aokayama/git/compass-prototype`（ローカル参照URL `http://localhost:8443/`）。現行の配置・API・UI検査は[Web UI](web-ui.md)を正本とする。
+
+```mermaid
+flowchart TD
+  T[共有token・SCSS] --> C[製品の共通部品]
+  C --> P[製品画面]
+  C --> S[Storybookの状態例]
+```
 
 ## 起動とbuild
 
@@ -52,14 +63,15 @@ devはループバックだけでlistenする。終了は`Ctrl+C`。静的build�
 | `Foundations/Tokens` | 現在の全CSS token宣言。参照値も正本から表示する。用途とコントラストは[視覚方針](web-ui.md#視覚方針) |
 | `Components/Button` | Controlsでvariant/size/tone、md/smのButton・LinkButton、text、disabled、pendingを確認。`States`でvariant・toneごとのdefault/disabled/pendingを並べる。pendingはdisabledとaria-busyを付ける。textはsizeを持たない |
 | `Components/LinkButton` | URL遷移のControls、primary/secondaryとmd/sm。Router Link標準属性を受ける |
-| `Components/FormControls` | TextInputのControls、md/smの入力とSelect（矢印と文字の領域を分ける長い選択肢）、TextArea、必須/説明つきField、inline Field、FieldsetとCheckbox。readOnly/disabled/aria-invalid、選択済み・未選択を確認 |
-| `Components/IconButton` | 閉じる×・メニューのアイコン、44pxの操作領域、読み上げ名、`aria-expanded`の表示 |
-| `Components/Dialog` | `Centered`で見出し・×・本文の折返し、Escape・背景・×で閉じてfocusが開いたボタンへ戻ること。`EndWithHeader`で右端の全高と、×とSelectを同じ行に置く配置 |
+| `Components/FormControls` | TextInputのControls、md/smの入力とSelect（矢印と文字の領域を分ける長い選択肢）、TextArea、必須/説明つきField、inline Field、FieldsetとCheckbox。readOnly/disabled/aria-invalid、選択済み・未選択を確認。`InlineDates`はActivityで使うラベルと日付入力の横並びで、開始日・終了日・未入力を確認 |
+| `Components/IconButton` | 閉じる×・メニュー・再読込・コピーのアイコン、44pxの操作領域、読み上げ名・ツールチップ、`aria-expanded`・pending・disabledの表示 |
+| `Components/Dialog` | `Centered`で見出し・×・本文の折返し、Escape・背景・×で閉じてfocusが開いたボタンへ戻ること。`LastChildOfSection`でCredential区画の末尾に置いたモーダルが画面中央に開くこと。`EndWithHeader`で右端の全高と、×とSelectを同じ行に置く配置 |
 | `Components/ViewSwitch` | md/sm、件数と選択中表示。NavigationでURLとaria-currentの切替を確認 |
 | `Patterns/SharedUI` | 同sizeの操作列、標準HTML検証つきフォーム、確認の見出しfocus・キャンセル・確定、pending/error/読込/空状態。`ColumnsAndLists`で主列・補助列、`ColumnsInNarrowParent`で親layoutの幅が足りない場合の1列、罫線区切りの一覧（リンク行のhover・長い文言の折返し）、補助列の縦積み、状態badge。`Cards`でProjectカード（開ける・開けない） |
-| `Patterns/McpConnection` | `Workspace`・`Project`で対象scopeのRole・設定例・Tool引数を確認。`Viewer`はCredential発行リンクを出さず管理者への依頼を案内する。PC・390pxの表示、Role変更、URL／設定例のコピーとClipboardが使えない場合の案内を確認する |
+| `Patterns/McpConnection` | `Workspace`・`Project`で対象scopeのRole・設定例を確認。`AssignedAgent`は割当済みRoleだけを選べる例。`Help`は接続手順とRoleごとの確認用Tool例を表示する。適用画面はAgent詳細。PC・390pxの表示、Role変更、URL／設定例のコピーとClipboardが使えない場合の案内を確認する |
+| `Patterns/AgentRoleHelp` | Agent管理の参照ページ。責務・用語・一覧への戻り先を確認する。Role定義とSkillは開いたときだけ取得し、取得失敗を明示する。適用画面はWorkspaceの「Agentヘルプ」。Desktop・390pxで折返しと横はみ出しを確認する |
 | `Patterns/RoleHelp` | `Closed`で操作列のボタンと、開いたDialogのRole説明・適用範囲、×・Escapeで閉じて操作元へfocusが戻ること。`LongWorkspaceName`で長い名前の折返し。狭幅（390px）で横にはみ出さないこと |
-| `Patterns/Shell` | `WithMenu`でheader・左のメニュー、狭い画面（390px）で名前アイコンの右のメニューボタンから右端のDialogを開く配置。slotの中身はlocalのリンクで、Workspace・Projectのメニューの見た目は製品画面で確認する。`PublicFrame`でheaderだけの枠 |
+| `Patterns/Shell` | `WithMenu`でheader・左のメニュー、狭い画面（390px）でheader左端のメニューボタンから右端のDialogを開く配置。slotの中身はlocalのリンクで、Workspace・Projectのメニューの見た目は製品画面で確認する。`PublicFrame`でheaderだけの枠 |
 | `Patterns/OverviewLayout` | Mission・Visionの帯（Visionの未設定・長い文言）と、帯の下のPageColumns。本文の幅が足りれば2列、足りなければ1列 |
 
 各Docsに用途・Controls/props・使用コードを表示する。詳細な標準属性・部品API・部品の使い分けは[Web UIの基本部品](web-ui.md#基本部品)も参照する。hoverはポインターを重ね、focusはTab/Shift+Tabで確認する。disabled/pendingをクリックしても操作されないこと、入力ラベル・required・エラーの関連付け、ViewSwitchのリンクと選択中表示を確認する。未実装のloading等のAPIを見本だけに追加しない。

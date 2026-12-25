@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { classifyError, loadFailureMessage, request } from "../../api";
 import { Button, Select } from "../../components/ui";
-import { projectMenuViews, projectViewPath, workspaceApiPath, workspaceCreatePath, workspacePath, workspaceProjectCreatePath, workspaceProjectsPath } from "../../paths";
+import { projectMenuViews, projectViewPath, workspaceApiPath, workspacePath, workspaceProjectCreatePath, workspaceProjectsPath } from "../../paths";
 import { canOperateWorkspace } from "../access";
-import type { HumanRole } from "../member";
+import { humanRoleLabels, type HumanRole } from "../member";
 import { projectViewLabels } from "../project";
 import { useWorkspaceNavigation } from "./WorkspaceContext";
 import { currentSection, workspaceMenuSections, workspaceSectionLabels, type WorkspaceProject } from "./workspace";
@@ -27,7 +27,7 @@ export const WorkspaceSwitcher = () => {
       </div>
     );
   }
-  if (workspaces !== null && workspaces.length === 0 && current === null) return <Link to={workspaceCreatePath} className="text-link">Workspaceを作成</Link>;
+  if (workspaces !== null && workspaces.length === 0 && current === null) return null;
   const loading = workspaces === null || (resolving && current === null);
   const options = workspaces === null ? [] : current && !workspaces.some(({ id }) => id === current.id) ? [...workspaces, current] : workspaces;
   return (
@@ -144,4 +144,24 @@ export const WorkspaceBreadcrumbItems = ({ project }: { project: { workspaceId: 
       <li><Link to={workspaceProjectsPath(workspace.id, project.status)}>Project</Link></li>
     </>
   );
+};
+
+/** 現在選んでいるWorkspaceでの自分のRole。ShellのfooterでPC・狭幅に共通表示する。 */
+export const WorkspaceRoleFooter = () => {
+  const navigation = useWorkspaceNavigation();
+  const workspace = navigation?.current ?? null;
+  const { pathname } = useLocation();
+  const [state, setState] = useState<{ workspaceId: string; role: HumanRole | null; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!workspace) return;
+    let active = true;
+    setState(null);
+    request<{ myRole: HumanRole }>(workspaceApiPath(workspace.id))
+      .then(({ myRole }) => { if (active) setState({ workspaceId: workspace.id, role: myRole, error: false }); })
+      .catch(() => { if (active) setState({ workspaceId: workspace.id, role: null, error: true }); });
+    return () => { active = false; };
+  }, [workspace, pathname]);
+  if (!workspace) return null;
+  const current = state?.workspaceId === workspace.id ? state : null;
+  return <p className="section-note">Role: {current?.role ? humanRoleLabels[current.role] : current?.error ? "取得できませんでした" : "読み込み中..."}</p>;
 };

@@ -2,7 +2,15 @@
 
 ## 責務と入口
 
-HumanはGoogle OIDCで認証し、CompassのWeb SessionでWeb UIを操作する。Human Membership、Agent Role Grant、Runtime scopeは別の認可モデル。
+HumanはGoogle OIDCで認証し、CompassのWeb SessionでWeb UIを操作する。
+
+| 操作主体 | 認可モデル |
+| --- | --- |
+| Human | Human Membership |
+| Agent | Agent Role Grant |
+| Runtime | Runtime scope |
+
+これらは別の認可モデルとして扱う。
 
 | 主体 | 資格情報 | 認可 |
 | --- | --- | --- |
@@ -17,7 +25,8 @@ Google依存はinfrastructureのIdentity Providerに閉じ、applicationは検�
 | 環境変数 | 規則 |
 | --- | --- |
 | `COMPASS_AUTH_MODE` | 既定remote。remote / trusted-local |
-| `COMPASS_PUBLIC_ORIGIN` | remoteではhttps originが必須 |
+| `COMPASS_PUBLIC_ORIGIN` | remoteでは必須。Secure Cookieを使う場合はHTTPS origin |
+| `COMPASS_COOKIE_SECURE` | `true` / `false`。認証モードに関係なく既定は`true`。HTTP利用時は`false`を明示 |
 | `COMPASS_GOOGLE_CLIENT_ID` / `COMPASS_GOOGLE_CLIENT_SECRET` | remoteで必須 |
 | `COMPASS_INITIAL_OWNER_EMAIL` | platform ownerが未作成なら必須 |
 | `COMPASS_REGISTRATION_MODE` | closedのみ。既定closed |
@@ -51,7 +60,7 @@ Workspace招待の公開契約（いずれもHuman専用、Workspace ownerのみ
 
 Sessionは発行から7日、無操作24時間で失効する。secretの平文は保存せずSHA-256を保存する。logoutと再ログイン時の旧Session失効を行う。
 
-remoteのCookie名は`__Host-compass_session`で、Secure・HttpOnly・SameSite=Lax・Path=/・Domainなし。trusted-localのhttpでは`compass_session`を使う。
+Secure有効時のCookie名は`__Host-compass_session`で、Secure・HttpOnly・SameSite=Lax・Path=/・Domainなし。Secure無効時は`compass_session`を使い、Secure属性を付けない。ログイン試行のCookieも同じ設定に従う。Cookieの発行・参照・削除はこの設定を共通で使い、環境名やリクエストのProtocolから切り替えない。
 
 OIDCはstate / nonce / PKCEを検証し、ログイン試行の期限は10分。callbackは`${COMPASS_PUBLIC_ORIGIN}/auth/google/callback`。ログイン後のreturn先は同一originの相対pathのみ許可する。
 
@@ -95,6 +104,8 @@ Membershipはrequestごとに読み、除外・Role変更を同じSessionの次�
 
 ## Agent・Runtime Credential
 
+画面では外部接続用のRuntime Credentialを「API Token」と表示し、Workspaceの「設定」で管理する。発行フォームは対象（Workspace／Project）・Token名・許可する操作・有効期限を持ち、同じToken名ごとにイベント処理結果を記録する。発行済み一覧は対象の選択から独立し、各Tokenに発行先を併記する。HTTP API・MCPで同じtokenを使い、内部の種別・形式・認可規則は以下に従う。Agent CredentialはAgent詳細で管理する。
+
 形式は`cmp_agent.<id>.<secret>` / `cmp_runtime.<id>.<secret>`。secretは256bit乱数で、DBはSHA-256だけを保持する。発行・rotation時に一度だけtokenを返す。期限切れ・取消・不正値は認証を拒否する。
 
 Credentialはscope（`{ kind: workspace | project, id }`）を明示して発行し、応答・一覧は`scope`を返す。発行・rotation・取消・一覧はProject Credentialが`/api/projects/:projectId/credentials`（所属WorkspaceのMembershipのadministrator以上）、Workspace Credentialが`/api/workspaces/:workspaceId/credentials`（Workspace Membershipのadministrator以上）で行う。Human Membershipは管理権限だけで、Agent CredentialのscopeはWorkspaceとProjectの間で継承しない。別scopeのCredential IDは404。archivedのscopeでは発行・rotationを拒否し、取消はできる。
@@ -117,7 +128,7 @@ trusted-localではAgent名のBearerも許可するが、`cmp_`形式は常にCr
 | Role専用tool | 対象scope（Workspace / Project）の必要なAgent Grantを検査し、scope間で継承しない |
 | Runtime用tool | Runtime Credentialのscopeがtoolの対象scopeと一致し、必要なRuntime scopeを持つことを検査。`fetch_runtime_events`・`ack_runtime_event`・`get_workspace_orchestration_state`はWorkspace Runtime Credential、`list_changes`・`record_execution_evidence`・`get_outcome_execution_summary`はProject Runtime Credentialを要求し、他scopeのCredentialは拒否する |
 
-新規Project GrantはWeb API・CLIとも`manager` / `worker` / `reviewer`とtrusted-local用`runtime`に限る。Direction Roleの指定は400 `VALIDATION_ERROR`（CLIは終了コード1）。Web UIの割当フォームはExecutionの3Roleだけを表示する。取消は旧Roleの保存済みGrantも対象とする。Workspace GrantはDirection Role（`strategist` / `researcher` / `evaluator`）だけを`/api/workspaces/:workspaceId/grants`（一覧はWorkspace Membershipのviewer以上、付与・取消はadministrator以上）で管理し、Workspace Credentialは`/api/workspaces/:workspaceId/credentials`で管理する。どちらもWeb UIのWorkspace「設定」に接続済みで、MCPには公開しない。archivedのWorkspaceではGrantの付与・取消を409で拒否する。
+新規Project GrantはWeb API・CLIとも`manager` / `worker` / `reviewer`とtrusted-local用`runtime`に限る。Direction Roleの指定は400 `VALIDATION_ERROR`（CLIは終了コード1）。Web UIの割当フォームはExecutionの3Roleだけを表示する。取消は旧Roleの保存済みGrantも対象とする。Workspace GrantはDirection Role（`strategist` / `researcher` / `evaluator`）だけを`/api/workspaces/:workspaceId/grants`（一覧はWorkspace Membershipのviewer以上、付与・取消はadministrator以上）で管理し、Workspace Credentialは`/api/workspaces/:workspaceId/credentials`で管理する。どちらもWeb UIのWorkspace「Agent管理」に接続済みで、MCPには公開しない。archivedのWorkspaceではGrantの付与・取消を409で拒否する。
 
 CLIのGrant操作はローカル保守・自動検証用。通常のHuman操作の代替としない。
 

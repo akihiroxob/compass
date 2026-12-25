@@ -647,6 +647,7 @@ test(
       COMPASS_DB_PATH: join(directory, "compass.db"),
       PORT: String(port),
       COMPASS_AUTH_MODE: "trusted-local",
+      COMPASS_COOKIE_SECURE: "false",
       COMPASS_INITIAL_OWNER_EMAIL: ownerEmail,
     });
     try {

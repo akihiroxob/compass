@@ -5,6 +5,7 @@ import { Button, Field, LinkButton, TextInput, ViewSwitch } from "./ui";
 import { PageColumns } from "./PageColumns";
 import { ConfirmPanel } from "./ReasonPanel";
 import { ErrorState, Loading, StateCard } from "./StateCard";
+import { TextListInput } from "./ListInputs";
 
 const meta = {
   title: "Patterns/SharedUI",
@@ -19,7 +20,6 @@ export const Toolbar: Story = {
     return <div className="list-toolbar">
       <ViewSwitch size="sm" label="表示" items={[{ key: "open", label: "未完了", to: "/", current: pathname === "/", count: 3 }, { key: "all", label: "すべて", to: "/all", current: pathname === "/all", count: 8 }]} />
       <LinkButton size="sm" to="/new">追加</LinkButton>
-      <Button size="sm" variant="secondary">再読込</Button>
     </div>;
   },
 };
@@ -31,6 +31,16 @@ export const Form: Story = {
       <div className="form-actions"><Button type="submit">保存する</Button></div>
       {saved && <StateCard role="status">入力を確認しました（API送信なし）。</StateCard>}
     </form>;
+  },
+};
+export const TextLists: Story = {
+  render: function TextLists() {
+    const [principles, setPrinciples] = useState<string[]>([]);
+    const [notes, setNotes] = useState([""]);
+    return <div className="form-section">
+      <TextListInput legend="判断の原則" description="複数の選択肢があるときに、何を優先するかを決める考え方を入力してください。" name="principles" values={principles} setValues={setPrinciples} placeholder="機能数より使いやすさを優先する。" invalid={new Set()} />
+      <TextListInput legend="メモ" name="notes" values={notes} setValues={setNotes} placeholder="メモを入力" invalid={new Set()} />
+    </div>;
   },
 };
 export const Confirmation: Story = {
@@ -61,7 +71,6 @@ export const ColumnsInNarrowParent: Story = {
 function SampleColumns() {
   return <PageColumns
     main={<>
-      <div className="claim-holder-toolbar"><span>検証用の取得時刻</span><Button size="sm" variant="secondary">再読込</Button></div>
       <SampleSection title="次の行動">
         <p className="next-action-summary">確認が必要な項目が2件あります。</p>
         <ul className="next-action-list">

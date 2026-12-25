@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { classifyError, loadFailureMessage, request } from "../../api";
 import { ErrorState, Loading } from "../../components/StateCard";
-import { Button } from "../../components/ui";
 import { taskPath } from "../../paths";
 import { statusBadgeClass } from "../../statusTone";
 import {
@@ -26,16 +25,13 @@ type Loaded = { overview: ExecutionOverview; fetchedAt: number };
 export const ClaimHolderSection = ({ projectId }: { projectId: string }) => {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   // 判定の基準時刻。取得時刻から始め、表示中に最も早い期限を過ぎたときだけ進める（カウントダウンはしない）。
   const [now, setNow] = useState(0);
   const load = useCallback((isCurrent: () => boolean = () => true) => {
-    setPending(true);
     setError(null);
     return request<ExecutionOverview>(executionPath(projectId))
       .then((overview) => { if (isCurrent()) { const fetchedAt = Date.now(); setLoaded({ overview, fetchedAt }); setNow(fetchedAt); } })
-      .catch((reason: unknown) => { if (isCurrent()) setError(loadFailureMessage(classifyError(reason), "Projectが見つかりません。")); })
-      .finally(() => { if (isCurrent()) setPending(false); });
+      .catch((reason: unknown) => { if (isCurrent()) setError(loadFailureMessage(classifyError(reason), "Projectが見つかりません。")); });
   }, [projectId]);
   useEffect(() => {
     let current = true;
@@ -58,12 +54,6 @@ export const ClaimHolderSection = ({ projectId }: { projectId: string }) => {
         期限内のClaimを持つAgentとTaskです。Claimは作業権の期限付き保持で、Agentプロセスの稼働を示しません。
         Strategist・Researcher・EvaluatorはClaimを持たないため、ここでは状態を観測できません。
       </p>
-      <div className="claim-holder-toolbar">
-        <span>{loaded ? `${formatTime(loaded.fetchedAt)} 取得` : "未取得"}</span>
-        <Button variant="secondary" size="sm" pending={pending} onClick={() => void load()}>
-          {pending ? "読み込み中..." : "再読込"}
-        </Button>
-      </div>
       {error ? (
         <ErrorState message={`Claimの読み込みに失敗しました: ${error}`} />
       ) : !loaded || !holders ? (

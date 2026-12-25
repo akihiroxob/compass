@@ -53,7 +53,7 @@ export const AgentCredentialDialog = ({ open, onClose, scope, principalId, onIss
           <form className="grant-form" onSubmit={submit}>
             <dl className="intent-facts">
               <dt>Agent名</dt><dd><code>{principalId}</code></dd>
-              <dt>対象scope</dt><dd>{scopeLabel} · {scope.name}</dd>
+              {scope.kind === "project" && <><dt>Project</dt><dd>{scope.name}</dd></>}
             </dl>
             <p className="section-note">このscopeのRole割当（Grant）で認可され、このscopeだけで使えます。tokenは発行直後に一度だけ表示します。発行はAgentを起動しません。</p>
             <Field label="有効期限">

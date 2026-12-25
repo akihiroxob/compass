@@ -41,3 +41,10 @@ export const ListFact: Story = {
 export const IncompleteList: Story = {
   render: () => <IncompleteSources gaps={[{ kind: "project", id: "fixture-project", name: "Fixture Project", error: "権限がありません（fixture）" }, { kind: "runs", error: "接続エラー（fixture）" }]} />,
 };
+
+/** 実行観測とClaimは別の情報として、同じ実行状況の区画内に置く。 */
+export const WithCurrentWork: Story = {
+  render: () => <AgentExecutionSection execution={agentExecutionOf(run.principalId, { asOf: now, runs: [run] })} scopeName={() => "表示検証Project"}>
+    <div><h3>現在の作業（Claim）</h3><p className="unset">保持中のClaimはありません。</p></div>
+  </AgentExecutionSection>,
+};

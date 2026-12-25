@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Button, Dialog, Select } from "./index";
+import { Button, Dialog, Field, Select, TextInput } from "./index";
 
 const meta = {
   title: "Components/Dialog",
@@ -35,5 +35,40 @@ export const EndWithHeader: Story = {
         <p>×はWorkspace選択と同じ行に置き、専用の行を作りません。</p>
       </Dialog>
     </>;
+  },
+};
+
+export const FormActions: Story = {
+  render: function FormActions(args) {
+    const [open, setOpen] = useState(false);
+    return <>
+      <Button onClick={() => setOpen(true)}>登録フォームを開く</Button>
+      <Dialog {...args} title="Agentを登録" open={open} onClose={() => setOpen(false)}>
+        <form className="grant-form" onSubmit={(event) => { event.preventDefault(); setOpen(false); }}>
+          <Field label="Agent名"><TextInput defaultValue="catalog-agent" /></Field>
+          <div className="form-actions">
+            <Button variant="secondary" onClick={() => setOpen(false)}>キャンセル</Button>
+            <Button type="submit">登録</Button>
+          </div>
+        </form>
+      </Dialog>
+    </>;
+  },
+};
+
+/** Credential発行と同じ、区画の最後の子として置かれたモーダル。 */
+export const LastChildOfSection: Story = {
+  render: function LastChildOfSection(args) {
+    const [open, setOpen] = useState(false);
+    return <section className="detail-section">
+      <h2>Credential</h2>
+      <Button onClick={() => setOpen(true)}>Credentialを発行</Button>
+      <Dialog {...args} title="Agent Credentialを発行" open={open} onClose={() => setOpen(false)}>
+        <form className="grant-form" onSubmit={(event) => { event.preventDefault(); setOpen(false); }}>
+          <Field label="有効期限"><Select defaultValue="30"><option value="30">30日</option></Select></Field>
+          <div className="form-actions"><Button type="submit">Credentialを発行</Button></div>
+        </form>
+      </Dialog>
+    </section>;
   },
 };

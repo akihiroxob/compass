@@ -12,6 +12,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
+export const RequiredMarker: Story = {
+  render: () => <div className="form-section">
+    <p>＊の項目は入力が必要です。</p>
+    <Field label="Workspace名" required="＊"><TextInput required /></Field>
+  </div>,
+};
 export const Fields: Story = {
   render: () => <div className="form-section">
     {(["md", "sm"] as const).map((size) => <div className="form-section" key={size}>
@@ -37,5 +43,14 @@ export const States: Story = {
     <Field label="選択のエラー"><Select aria-invalid="true"><option>選択してください</option></Select></Field>
     <Field label="長い選択肢（矢印と文字の領域を分ける）"><Select defaultValue="long"><option value="long">とても長いWorkspaceの名前で、矢印の手前で省略されることを確認する選択肢</option></Select></Field>
     <Fieldset legend="無効な選択肢" disabled><Checkbox defaultChecked>チェック済み</Checkbox><Checkbox>未チェック</Checkbox></Fieldset>
+  </div>,
+};
+
+/** Activityの期間フィルターと同じ、ラベルと日付入力の並び。 */
+export const InlineDates: Story = {
+  render: () => <div className="action-row">
+    <Field label="開始日" layout="inline"><TextInput type="date" size="sm" defaultValue="2026-11-01" max="2026-11-26" /></Field>
+    <Field label="終了日" layout="inline"><TextInput type="date" size="sm" defaultValue="2026-11-26" min="2026-11-01" /></Field>
+    <Field label="未入力" layout="inline"><TextInput type="date" size="sm" /></Field>
   </div>,
 };

@@ -9,20 +9,18 @@ import { credentialStatusTones } from "../credential";
 import { formatTime, taskStatusLabels, taskStatusTones } from "../execution";
 import { grantRoleLabels } from "../grant";
 import type { HumanRole } from "../member";
-import { ExecutionFact, executionObservationNote } from "./AgentExecution";
+import { ExecutionFact } from "./AgentExecution";
 import { AgentRegisterDialog } from "./AgentRegisterDialog";
-import { AgentRoleSection } from "./AgentRoles";
+import { AgentRoleHelpLink } from "./AgentRoles";
 import { agentExecutionOf, type AgentExecution } from "./agentRuns";
 import { agentListGaps, principalCredentialLabels, scopeSummary, workspaceAgentRoles, type AgentListGap, type PrincipalCredential, type WorkspaceAgent } from "./agents";
 import { useWorkspaceAgents, type LoadedWorkspaceAgents } from "./useWorkspaceAgents";
 
 export type AgentWorkspace = { id: string; name: string; status: "active" | "archived" };
 
-/** 取得時刻・再読込。ページ全体の操作（登録等）は`children`で同じ列に置く。 */
-export const AgentsToolbar = ({ fetchedAt, pending, onReload, children }: { fetchedAt: number | null; pending: boolean; onReload: () => void; children?: ReactNode }) => (
+/** ページ全体の操作（登録・ヘルプ）を同じ列に置く。 */
+export const AgentsToolbar = ({ children }: { children?: ReactNode }) => (
   <div className="list-toolbar agent-toolbar">
-    <span className="agent-fetched-at">{fetchedAt === null ? "未取得" : `${formatTime(fetchedAt)} 取得`}</span>
-    <Button variant="secondary" size="md" pending={pending} onClick={onReload}>{pending ? "読み込み中..." : "再読込"}</Button>
     {children}
   </div>
 );
@@ -108,17 +106,14 @@ const AgentCard = ({ workspaceId, agent, execution }: { workspaceId: string; age
  * 登録はPCの画面上部に置き（狭い画面では出さない）、表示の有無は導線だけで、認可はserverが行う。
  */
 export const WorkspaceAgentList = ({ workspace, myRole }: { workspace: AgentWorkspace; myRole: HumanRole }) => {
-  const { loaded, error, pending, reload } = useWorkspaceAgents(workspace, myRole);
+  const { loaded, error, reload } = useWorkspaceAgents(workspace, myRole);
   const [registering, setRegistering] = useState(false);
   const navigate = useNavigate();
   const canRegister = workspace.status === "active" && canOperateWorkspace(myRole, "grant.manage");
   return (
     <>
-      <div className="fixed-note agent-intro">
-        <p><strong>Role</strong>はAgentの責務、<strong>Grant</strong>はWorkspaceまたはProjectでそのRoleを担当できる割当、<strong>Credential</strong>はAgentがCompassへ接続する資格、<strong>Claim</strong>はAgentが今保持しているTaskの期限付きの作業権です。</p>
-        <p>{executionObservationNote}</p>
-      </div>
-      <AgentsToolbar fetchedAt={loaded?.fetchedAt ?? null} pending={pending} onReload={reload}>
+      <AgentsToolbar>
+        <AgentRoleHelpLink workspaceId={workspace.id} />
         {canRegister && loaded && <span className="agent-pc-only"><Button size="md" onClick={() => setRegistering(true)}>Agentを登録</Button></span>}
       </AgentsToolbar>
       {error ? <ErrorState message={`Agentの読み込みに失敗しました: ${error}`} /> : !loaded ? <Loading /> : (
@@ -130,7 +125,7 @@ export const WorkspaceAgentList = ({ workspace, myRole }: { workspace: AgentWork
             </ul>
           ) : (
             <StateCard>
-              <p>{agentListGaps(loaded).length > 0 ? "読み込めた範囲に表示できるAgentはありません。読み込めなかった情報があるため、Agentがいないとは断定できません。" : "このWorkspaceと、activeな所属ProjectにAgentは登録されていません。"}</p>
+              <p>{agentListGaps(loaded).length > 0 ? "読み込めた範囲に表示できるAgentはありません。読み込めなかった情報があるため、Agentがいないとは断定できません。" : "このWorkspaceと所属ProjectにAgentは登録されていません。"}</p>
               {canRegister && <p className="agent-pc-only">「Agentを登録」でAgent名にRoleを割り当てます。</p>}
             </StateCard>
           )}
@@ -149,7 +144,6 @@ export const WorkspaceAgentList = ({ workspace, myRole }: { workspace: AgentWork
           )}
         </>
       )}
-      <AgentRoleSection />
     </>
   );
 };

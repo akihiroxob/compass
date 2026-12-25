@@ -2,16 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { request, settle, type Part } from "../../api";
 import { ErrorState, Loading } from "../../components/StateCard";
-import { projectViewPath, taskPath, workspaceOutcomePath, workspacePath } from "../../paths";
+import { projectViewPath, taskPath, workspaceAgentPath, workspaceOutcomePath, workspacePath } from "../../paths";
 import { statusBadgeClass, type StatusTone } from "../../statusTone";
 import { activitiesPath, RecentActivityList, type ActivityPage, type ActivitySummary } from "../activity";
-import { credentialSectionId, credentialStatus, credentialsPath, type Credential } from "../credential";
+import { credentialStatus, credentialsPath, type Credential } from "../credential";
 import {
   ClaimHolderSection,
   executionPath,
   executionViewPath,
   awaitingHumanStatus,
-  formatTime,
   storyStatusLabels,
   storyStatusTones,
   taskStatusLabels,
@@ -20,7 +19,7 @@ import {
   type ExecutionStory,
   type ExecutionTask,
 } from "../execution";
-import { agentRoleAnchorId, grantRoleLabels, grantsPath, type Grant } from "../grant";
+import { grantRoleLabels, grantsPath, type Grant } from "../grant";
 import { loadDirection, stageLabels, WorkCounts, type DirectionData } from "../direction";
 import {
   agentsWithoutCredential,
@@ -40,7 +39,7 @@ import {
 } from "./overview";
 import type { Project } from "./project";
 import { PageColumns } from "../../components/PageColumns";
-import { Button, LinkButton } from "../../components/ui";
+import { LinkButton } from "../../components/ui";
 
 const workBucketLabels: Record<WorkBucket, string> = { ...taskStatusLabels, consultation: "相談待ち", reclaimable: "再取得待ち" };
 const waitingLabels: Record<WaitingKind, string> = { ...workBucketLabels, consult_agent: "相談の応答待ち", consult_continue: "継続確認待ち", consult_ready: "再開待ち", story: "Story起票待ち", decompose: "Task分解待ち", reflection: "還流待ち" };
@@ -225,19 +224,19 @@ const WorkProgress = ({ projectId, execution, now }: { projectId: string; execut
   );
 };
 
-const actionTarget = (projectId: string, action: MyAction): string => {
+const actionTarget = (projectId: string, workspaceId: string, action: MyAction): string => {
   switch (action.kind) {
     case "accept": return taskPath(projectId, action.taskId);
     case "consultation": return `/projects/${projectId}?view=work&status=${awaitingHumanStatus}`;
-    case "grant": return projectViewPath(projectId, "settings", agentRoleAnchorId(action.role));
-    case "credential": return projectViewPath(projectId, "settings", credentialSectionId);
+    case "grant": return workspacePath(workspaceId, "agents");
+    case "credential": return action.principalIds.length === 1 ? workspaceAgentPath(workspaceId, action.principalIds[0]) : workspacePath(workspaceId, "agents");
   }
 };
 
 /** あなたの操作 1件。実行できるものはリンク（ボタン）、できないものは依頼先の文言にする。 */
-const MyActionItem = ({ projectId, action }: { projectId: string; action: MyAction }) => (
+const MyActionItem = ({ projectId, workspaceId, action }: { projectId: string; workspaceId: string | null; action: MyAction }) => (
   <li>
-    {action.allowed ? <LinkButton size="sm" to={actionTarget(projectId, action)}>{action.label}</LinkButton> : <span>{action.label}</span>}
+    {action.allowed && (workspaceId !== null || action.kind === "accept" || action.kind === "consultation") ? <LinkButton size="sm" to={actionTarget(projectId, workspaceId ?? "", action)}>{action.label}</LinkButton> : <span>{action.label}</span>}
     {action.kind === "credential" && <small>Credentialの無いAgent: {action.principalIds.join("、")}</small>}
     {!action.allowed && "requestTo" in action && <small>{action.requestTo}</small>}
   </li>
@@ -252,15 +251,13 @@ const WaitingItemRow = ({ projectId, workspaceId, item }: { projectId: string; w
   </li>
 );
 
-const NextActions = ({ projectId, workspaceId, data, archived, permissions, now, onReload, pending }: {
+const NextActions = ({ projectId, workspaceId, data, archived, permissions, now }: {
   projectId: string;
   workspaceId: string | null;
   data: OverviewData;
   archived: boolean;
   permissions: OverviewPermissions;
   now: number;
-  onReload: () => void;
-  pending: boolean;
 }) => {
   if (archived) return <p className="unset">アーカイブ済みのため、次の行動はありません。</p>;
   if (!data.execution.ok || !data.grants.ok) return <p role="alert" className="error-title">Story・TaskまたはAgentの割当を確認できないため、次の行動を判定できません。</p>;
@@ -281,7 +278,7 @@ const NextActions = ({ projectId, workspaceId, data, archived, permissions, now,
       {next.mine.length > 0 && (
         <>
           <p className="section-label">あなたの操作</p>
-          <ul className="next-action-list">{next.mine.map((action) => <MyActionItem key={action.kind === "grant" ? `grant-${action.role}` : action.kind} projectId={projectId} action={action} />)}</ul>
+          <ul className="next-action-list">{next.mine.map((action) => <MyActionItem key={action.kind === "grant" ? `grant-${action.role}` : action.kind} projectId={projectId} workspaceId={workspaceId} action={action} />)}</ul>
         </>
       )}
       {next.waiting.length > 0 && (
@@ -294,7 +291,6 @@ const NextActions = ({ projectId, workspaceId, data, archived, permissions, now,
       {next.outcomeFailures > 0 && (
         <p role="alert" className="error-title">
           一部のOutcome（{next.outcomeFailures}件）の還流・評価の状態を確認できません。{" "}
-          <Button variant="secondary" size="sm" pending={pending} onClick={onReload}>再読込</Button>
         </p>
       )}
       {data.direction !== null && !data.direction.ok && <p className="section-note">Intent・Outcomeを読み込めないため、Story起票・Task分解・還流の担当待ちは判定していません。</p>}
@@ -312,15 +308,12 @@ export const ProjectOverview = ({ project, direction, archived, permissions }: {
   const projectId = project.id;
   const workspaceId = direction.workspaceId;
   const [data, setData] = useState<OverviewData | null>(null);
-  const [pending, setPending] = useState(false);
   // 判定の基準時刻。取得時刻から始め、表示中にClaimの期限を過ぎたときだけ進める（「Claim保持中」と同じ判定にそろえる）。
   const [now, setNow] = useState(0);
   const { credentialManage } = permissions;
   const load = useCallback((isCurrent: () => boolean = () => true) => {
-    setPending(true);
     return loadOverview(projectId, workspaceId, credentialManage)
-      .then((loaded) => { if (isCurrent()) { setData(loaded); setNow(loaded.fetchedAt); } })
-      .finally(() => { if (isCurrent()) setPending(false); });
+      .then((loaded) => { if (isCurrent()) { setData(loaded); setNow(loaded.fetchedAt); } });
   }, [projectId, workspaceId, credentialManage]);
   useEffect(() => {
     let current = true;
@@ -334,21 +327,12 @@ export const ProjectOverview = ({ project, direction, archived, permissions }: {
     const timer = setTimeout(() => setNow(Date.now()), Math.min(Math.max(expiry - Date.now() + 1, 0), 2 ** 31 - 1));
     return () => clearTimeout(timer);
   }, [expiry, now]);
-  const toolbar = (
-    <div className="claim-holder-toolbar">
-      <span>{data ? `${formatTime(data.fetchedAt)} 取得` : "未取得"}</span>
-      <Button variant="secondary" size="sm" pending={pending} onClick={() => void load()}>
-        {pending ? "読み込み中..." : "再読込"}
-      </Button>
-    </div>
-  );
   // 主列は次の行動 → 貢献するOutcome → 最近の記録の順に判断へ使う情報、補助列は実行境界・件数・Claimの参照。
-  const main = !data ? <>{toolbar}<Loading /></> : (
+  const main = !data ? <Loading /> : (
     <>
-      {toolbar}
       <section className="detail-section" aria-labelledby="next-actions-heading">
         <h2 id="next-actions-heading">次の行動</h2>
-        <NextActions projectId={projectId} workspaceId={workspaceId} data={data} archived={archived} permissions={permissions} now={now} onReload={() => void load()} pending={pending} />
+        <NextActions projectId={projectId} workspaceId={workspaceId} data={data} archived={archived} permissions={permissions} now={now} />
       </section>
       <section className="detail-section" aria-labelledby="contributions-heading">
         <h2 id="contributions-heading">貢献するOutcome</h2>

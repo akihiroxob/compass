@@ -1,10 +1,12 @@
 # .dev.vars にコピーし、仮の値を実際の設定値に置き換えてください。実際のSecretはコミットしないでください。
 # ローカルのWorkersもGoogle認証を使います（認証モードはremote固定）。
 # 起動コマンド: npm run worker:dev
-COMPASS_PUBLIC_ORIGIN=https://localhost:8787
+COMPASS_PUBLIC_ORIGIN=http://localhost:8787
+# HTTPで使うため、CookieのSecure属性を無効にします。
+COMPASS_COOKIE_SECURE=false
 
 # Google OAuthクライアントの承認済みリダイレクトURIに以下を登録してください。
-# https://localhost:8787/auth/google/callback
+# http://localhost:8787/auth/google/callback
 COMPASS_GOOGLE_CLIENT_ID=REPLACE_WITH_GOOGLE_CLIENT_ID
 COMPASS_GOOGLE_CLIENT_SECRET=REPLACE_WITH_GOOGLE_CLIENT_SECRET
 

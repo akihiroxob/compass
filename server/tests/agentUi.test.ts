@@ -45,6 +45,17 @@ const workspace = { id: "w1", name: "Alpha" };
 const project = (id: string, name: string, grants: ReturnType<typeof grant>[], tasks: ExecutionTask[] = [], credentials: Credential[] | null = []) =>
   ({ project: { id, name }, grants, credentials, tasks });
 
+test("archived Project remains visible for Credential revocation, including an Agent without a Grant", () => {
+  const agents = summarizeWorkspaceAgents({ workspace, workspaceGrants: [], workspaceCredentials: [], projects: [{
+    project: { id: "p1", name: "Archived", archived: true }, grants: [], tasks: [], credentials: [credential("retired")],
+  }], now });
+  const agent = agents.principals.find((item) => item.principalId === "retired")!;
+  assert.equal(agentScopeGroups(agent)[0].scope.archived, true);
+  const binding = credentialBinding(agent, now);
+  assert.equal(binding.kind, "single");
+  if (binding.kind === "single") assert.equal(binding.scope.archived, true);
+});
+
 test("Workspace RoleとProject Roleの区別。ManagerはProjectのRoleで、Workspace Roleとして数えない", () => {
   assert.deepEqual([...workspaceAgentRoles], ["strategist", "researcher", "evaluator"]);
   assert.ok((projectAgentRoles as readonly string[]).includes("manager"));

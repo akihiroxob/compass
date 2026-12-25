@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const target = `http://localhost:${Number(process.env.PORT) || 51800}`;
+const workerDev = process.env.WRANGLER_COMMAND === "dev";
 
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
@@ -17,7 +18,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: "../../public",
-    emptyOutDir: true
+    outDir: workerDev ? "../../.generated/dev-public" : "../../public",
+    emptyOutDir: !workerDev
   }
 });

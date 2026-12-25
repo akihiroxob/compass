@@ -27,11 +27,12 @@ const feature = (body: string): UiSource => source(
   `import { Link } from "react-router-dom";\nimport { Button, LinkButton, ViewSwitch } from "../../components/ui";\n${body}\n`,
 );
 const primitive = (imports: string): UiSource => source("components/ui/LinkButton.tsx", `${imports}\nexport const LinkButton = () => null;\n`);
-const allowedPrimitive = primitive(`import { Link } from "react-router-dom";\nimport { controlSizeClass } from "./ViewSwitch";`);
+const allowedPrimitive = primitive(`import { Copy } from "lucide-react";\nimport { Link } from "react-router-dom";\nimport { controlSizeClass } from "./ViewSwitch";`);
 
 const allowedToolbar = `export const SampleToolbar = () => (
   <div className="list-toolbar">
     <ViewSwitch label="表示" size="sm" items={[]} />
+    <IconButton icon="refresh" label="再読込" />
     {true && <LinkButton to="/new" size="sm">追加</LinkButton>}
   </div>
 );`;
@@ -42,7 +43,7 @@ test("check:ui accepts shared primitives with one size in a toolbar anywhere in 
 
 test("check:ui rejects native buttons in every component, not only selected scopes", () => {
   const errors = checkUiSources([allowedPrimitive, feature(`${allowedToolbar}\nexport const Other = () => <button type="button" onClick={() => {}}>再読込</button>;`)], []);
-  assert.deepEqual(errors, ["features/sample/SampleList.tsx:9: <button>を直接使わず、components/uiのButtonを使う"]);
+  assert.deepEqual(errors, ["features/sample/SampleList.tsx:10: <button>を直接使わず、components/uiのButtonを使う"]);
 });
 
 test("check:ui rejects a toolbar whose controls break the size contract", () => {
@@ -74,7 +75,7 @@ test("check:ui allows only the listed button exceptions and fails when an except
   assert.deepEqual(checkUiSources([allowedPrimitive, feature(`${allowedToolbar}\n${opener}`)], [exception]), []);
   // classが変わった・別のfileの`<button>`は例外に当たらず、使われない例外は無効な除外として失敗する。
   assert.deepEqual(checkUiSources([allowedPrimitive, feature(`${allowedToolbar}\n${opener.replace("sample-switch", "other-switch")}`)], [exception]), [
-    "features/sample/SampleList.tsx:9: <button>を直接使わず、components/uiのButtonを使う",
+    "features/sample/SampleList.tsx:10: <button>を直接使わず、components/uiのButtonを使う",
     'features/sample/SampleList.tsx: <button className="sample-switch">の例外の対象が見つからない（例外を削除する）',
   ]);
   assert.ok(uiButtonExceptions.every((candidate) => candidate.reason.length > 0), "例外には理由を書く");
