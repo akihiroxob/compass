@@ -35,7 +35,7 @@ flowchart LR
 | routing | `app/App.tsx` | 全routeを定義し、各Featureの画面を公開入口から割り当てる。`/login`・`/invite`は`PublicLayout`、それ以外（未定義のURLの`NotFoundPage`を含む）は`AuthenticatedLayout`の子route |
 | Session無しの枠 | `app/AppLayout.tsx`の`PublicLayout` | Shellのheaderに`SessionMenu`（auth）だけを出す。Session復元中・接続失敗は、同じ枠（`PublicFrame`）を`AuthGate`の`layout`として渡して表示する |
 | ログイン後の枠 | `app/AppLayout.tsx`の`AuthenticatedLayout` | `AuthGate`（auth。Sessionの復元・未ログイン時のログイン画面への移動）→ `WorkspaceNavigationProvider`（workspace。URLから現在のWorkspace）→ Shellの順に合成し、Shellの`switcher`へ`WorkspaceSwitcher`、`navigation`へ`WorkspaceNav`・`WorkspaceProjectNav`、`session`へ`SessionMenu`、`account`へ`SessionAvatar`、`footer`へ`WorkspaceRoleFooter`を渡す。Workspace一覧（`/`）とWorkspace作成（`/workspaces/new`）では`navigation`を渡さず、左メニューとスマホのメニューボタンを表示しない。メニューにはWorkspaceの切替と、そのWorkspace・Projectの項目を表示する。自分のWorkspaceでのRoleはメニュー下部に「Role: Owner」の形式で表示し、本文の見出しにはWorkspace名の補助表示と自分のRoleを重ねない。画面は`Outlet`へ描画する |
-| 枠の表示 | `components/Shell.tsx` | 上端のheader（brand・Session）・メニュー・本文の配置とskip linkだけを持つ表示部品。`navigation`を渡すとDesktopは左のメニュー、狭い画面（700px以下）はheaderの名前アイコン（`account`）の右のメニューボタンから右端の`Dialog`で同じメニューと`session`を開く。省略するとheaderだけになる |
+| 枠の表示 | `components/Shell.tsx` | 上端のheader（brand・Session）・メニュー・本文の配置とskip linkだけを持つ表示部品。`navigation`を渡すとDesktopは左のメニュー、狭い画面（700px以下）はheader左端のメニューボタンから右端の`Dialog`で同じメニューと`session`を開く。省略するとheaderだけになる |
 | 認可ゲート | `features/access/`の`ProjectOperationGate`・`WorkspaceDirectionGate` | 作成・編集の画面を直接開いたときに操作できなければ、フォームの代わりに理由と戻り先を出す。枠はroute layoutが持つ |
 
 Featureの画面は`<main>`から始まる本文だけを返し、Shell・Providerを自分で包まない。ログイン後の画面間の移動ではShellとProviderを保持し、本文だけを差し替える。

@@ -31,7 +31,7 @@ type ShellProps = {
 /**
  * 画面の枠。表示だけを持ち、各slotの中身（Workspaceの切替・ナビゲーション・Session等）はappが合成して渡す。
  * 上端のheaderにブランドと`session`を置く。`navigation`を渡すと、Desktopは左のメニューに`switcher`・`navigation`・`footer`を置き、
- * 狭い画面はheaderの名前アイコン（`account`）の右のメニューボタンから、同じ内容と`session`を右端のDialogで開く（ヘッダー下に別のナビゲーションを置かない）。
+ * 狭い画面はheader左端のメニューボタンから、同じ内容と`session`を右端のDialogで開く（ヘッダー下に別のナビゲーションを置かない）。
  * 画面を移ると狭い画面のメニューは閉じる。渡さない（ログイン・Session復元中）とheaderだけを出す。
  */
 export const Shell = ({ switcher, navigation, footer, session, account, children }: ShellProps) => {
@@ -55,10 +55,12 @@ export const Shell = ({ switcher, navigation, footer, session, account, children
     <>
       <a href="#app-content" className="skip-link">本文へ移動</a>
       <header className="site-header app-header">
-        {brand}
+        <div className="app-header-start">
+          {narrow && <IconButton icon="menu" label="メニュー" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)} />}
+          {brand}
+        </div>
         <div className="app-header-end">
           {compact ? account : session}
-          {narrow && <IconButton icon="menu" label="メニュー" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)} />}
         </div>
       </header>
       <div className="app-shell">
