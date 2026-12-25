@@ -9,7 +9,7 @@ const meta = {
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
-    docs: { description: { component: "画面の枠。上端のheaderにブランドとSession、Desktopは左のメニューにswitcher・navigation・footerを置く。狭い画面（700px以下）はheaderの名前アイコン（account）の右のメニューボタン（44px・aria-expanded）から、同じ内容とSessionを右端のDialogで開き、×をswitcherと同じ行に置く。Escape・背景・×・画面の移動で閉じ、閉じるとメニューボタンへfocusが戻る。slotの中身はappが各Featureから合成し、このfixtureはlocalのリンクだけを使う。" } },
+    docs: { description: { component: "画面の枠。上端のheaderにブランドとSession、Desktopは左のメニューにswitcher・navigation・footerを置く。狭い画面（700px以下）はheader左端のメニューボタン（44px・aria-expanded）から、同じ内容とSessionを右端のDialogで開き、×をswitcherと同じ行に置く。Escape・背景・×・画面の移動で閉じ、閉じるとメニューボタンへfocusが戻る。slotの中身はappが各Featureから合成し、このfixtureはlocalのリンクだけを使う。" } },
   },
   args: { session: <span>検証ユーザー</span>, account: <span aria-label="検証ユーザーでログイン中" role="img">検</span>, children: null },
 } satisfies Meta<typeof Shell>;
@@ -30,7 +30,7 @@ export const WithMenu: Story = {
       navigation={<SampleNavigation />}
       footer={<Link to="/">Workspace一覧</Link>}
     >
-      <main><h1>本文</h1><p>狭い画面ではheader右のメニューから開きます。</p></main>
+      <main><h1>本文</h1><p>狭い画面ではheader左端のメニューボタンで開きます。</p></main>
     </Shell>
   ),
 };
