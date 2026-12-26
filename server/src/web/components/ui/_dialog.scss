@@ -1,4 +1,4 @@
-// モーダル（Dialog）。中央の区画と、狭い画面のメニューに使う右端の全高（`end`）。閉じる×は見出しと同じ行の右端に置く。
+// モーダル（Dialog）。中央または左右の端に開く。×は見出しと同じ行に置く。
 @use "../../styles/mixins" as *;
 
 .dialog {
@@ -13,16 +13,16 @@
   box-shadow: var(--shadow-lift);
   &::backdrop { background: var(--color-backdrop); }
   &[open] { animation: view-enter var(--motion-fast) ease-out; }
-  // 右端に全高で開く（狭い画面のメニュー）。開く操作（ヘッダー右のボタン）と同じ側に出す。
+  &.start,
   &.end {
     width: min(20rem, 88vw);
     height: 100dvh;
     max-width: none;
     max-height: none;
-    margin: 0 0 0 auto;
-    border-width: 0 0 0 1px;
     border-radius: 0;
   }
+  &.start { margin: 0 auto 0 0; border-width: 0 1px 0 0; }
+  &.end { margin: 0 0 0 auto; border-width: 0 0 0 1px; }
 }
 .dialog-frame {
   display: grid;
@@ -31,12 +31,15 @@
   min-height: 100%;
   padding: var(--space-lg);
   @include narrow { padding: var(--space-md); }
+  .dialog.start &,
   .dialog.end & { padding: var(--space-sm) var(--space-md) var(--space-lg); }
 }
 .dialog-header {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  > :first-child { flex: 1 1 auto; min-width: 0; }
+  .dialog:not(.start) & > :first-child,
+  .dialog.start & > :last-child { flex: 1 1 auto; min-width: 0; }
+  .dialog.start & { margin-inline-start: calc(var(--space-xs) - var(--space-md)); }
   h2 { margin: 0; @include heading(var(--text-h2)); }
 }

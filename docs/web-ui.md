@@ -35,7 +35,7 @@ flowchart LR
 | routing | `app/App.tsx` | 全routeを定義し、各Featureの画面を公開入口から割り当てる。`/login`・`/invite`は`PublicLayout`、それ以外（未定義のURLの`NotFoundPage`を含む）は`AuthenticatedLayout`の子route |
 | Session無しの枠 | `app/AppLayout.tsx`の`PublicLayout` | Shellのheaderに`SessionMenu`（auth）だけを出す。Session復元中・接続失敗は、同じ枠（`PublicFrame`）を`AuthGate`の`layout`として渡して表示する |
 | ログイン後の枠 | `app/AppLayout.tsx`の`AuthenticatedLayout` | `AuthGate`（auth。Sessionの復元・未ログイン時のログイン画面への移動）→ `WorkspaceNavigationProvider`（workspace。URLから現在のWorkspace）→ Shellの順に合成し、Shellの`switcher`へ`WorkspaceSwitcher`、`navigation`へ`WorkspaceNav`・`WorkspaceProjectNav`、`session`へ`SessionMenu`、`account`へ`SessionAvatar`、`footer`へ`WorkspaceRoleFooter`を渡す。Workspace一覧（`/`）とWorkspace作成（`/workspaces/new`）では`navigation`を渡さず、左メニューとスマホのメニューボタンを表示しない。メニューにはWorkspaceの切替と、そのWorkspace・Projectの項目を表示する。自分のWorkspaceでのRoleはメニュー下部に「Role: Owner」の形式で表示し、本文の見出しにはWorkspace名の補助表示と自分のRoleを重ねない。画面は`Outlet`へ描画する |
-| 枠の表示 | `components/Shell.tsx` | 上端のheader（brand・Session）・メニュー・本文の配置とskip linkだけを持つ表示部品。`navigation`を渡すとDesktopは左のメニュー、狭い画面（700px以下）はheader左端のメニューボタンから右端の`Dialog`で同じメニューと`session`を開く。省略するとheaderだけになる |
+| 枠の表示 | `components/Shell.tsx` | 上端のheader（brand・Session）・メニュー・本文の配置とskip linkだけを持つ表示部品。`navigation`を渡すとDesktopは左のメニュー、狭い画面（700px以下）はheader左端のメニューボタンから左端の`Dialog`で同じメニューと`session`を開く。省略するとヘッダーを表示し、`account`があれば右端に名前アイコンを置く |
 | 認可ゲート | `features/access/`の`ProjectOperationGate`・`WorkspaceDirectionGate` | 作成・編集の画面を直接開いたときに操作できなければ、フォームの代わりに理由と戻り先を出す。枠はroute layoutが持つ |
 
 Featureの画面は`<main>`から始まる本文だけを返し、Shell・Providerを自分で包まない。ログイン後の画面間の移動ではShellとProviderを保持し、本文だけを差し替える。
@@ -77,7 +77,7 @@ Feature内のfileは自身の`index`を経由せず内部fileを直接参照す�
 | `Select` | `<select>`の標準属性とref（`className`・`style`・`size`・`multiple`を除く）、`size`。選択肢は`<option>`・`<optgroup>`を子に渡す | `<select class="select">`。nativeの矢印を消し、共通の矢印を右端から`--field-select-arrow-inset`（14px）内側に描き、右paddingを`--field-select-padding-right`（42px）にして文字と矢印の領域を分ける |
 | `Checkbox` | `<input type="checkbox">`の標準属性とref、`children`（label） | `<label class="checkbox">`で包んだcheckbox |
 | `IconButton` | `<button>`の標準属性とref（`className`・`style`・`children`・`aria-label`を除く）、`icon`（`close`・`menu`・`refresh`・`copy`）・`label`（読み上げ名、必須）・`pending` | `<button class="icon-button" aria-label>`とSVGのアイコン。操作領域は`--control-icon-size`（44px）の正方形。labelを標準のツールチップにも使い、pending中はdisabled・aria-busyを付ける |
-| `Dialog` | `open`・`onClose`・`title`（読み上げ名。`header`が無ければ見出し）・`header`（×と同じ行に置く内容）・`placement`（`center`既定・`end`）・`id`・`children` | nativeの`<dialog class="dialog">`を`showModal`で開く。右上の×（`IconButton`、読み上げ名「閉じる」）・Escape・背景のclickで`onClose`を呼び、閉じた後は開いた操作へfocusを戻す。文字の「閉じる」ボタンは置かない。`end`は右端の全高 |
+| `Dialog` | `open`・`onClose`・`title`（読み上げ名。`header`が無ければ見出し）・`header`（×と同じ行に置く内容）・`placement`（`center`既定・`start`・`end`）・`id`・`children` | nativeの`<dialog class="dialog">`を`showModal`で開く。ヘッダーの×（`IconButton`、読み上げ名「閉じる」）・Escape・背景のclickで`onClose`を呼び、閉じた後は開いた操作へfocusを戻す。文字の「閉じる」ボタンは置かない。`start`は左端に全高で開いて×を左に置き、`end`は右端に全高で開く |
 | `Fieldset` | `<fieldset>`の標準属性とref（`className`・`style`を除く）、`legend`・`required`（`true`で「必須」、文字列でその文言）・`children`（複数の入力部品） | `<fieldset class="fieldset">`と`<legend>`。`Field`と同じ必須表示 |
 
 URLで表す遷移と表示切替はリンクのままにし、新しいタブ・戻る・再読込でも同じ表示になる。部品は外側余白・幅・配置を持たないため、`className`・`style`を受け取らない。

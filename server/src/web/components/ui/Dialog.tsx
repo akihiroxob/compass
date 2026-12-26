@@ -9,15 +9,15 @@ export type DialogProps = {
   title: string;
   /** ×と同じ行に置く内容（Workspace選択等）。指定すると見出しを表示せず、`title`は読み上げ名だけに使う。 */
   header?: ReactNode;
-  /** `end`は画面の右端に全高で開く（狭い画面のメニュー）。 */
-  placement?: "center" | "end";
+  /** `start`と`end`は画面の左端と右端に全高で開く。 */
+  placement?: "center" | "start" | "end";
   /** 開く操作の`aria-controls`から参照するid。 */
   id?: string;
   children: ReactNode;
 };
 
 /**
- * モーダル（nativeの`<dialog>`の`showModal`）。閉じる操作は右上の×（44px・読み上げ名「閉じる」）で、Escape・背景のclickでも閉じる。
+ * モーダル（nativeの`<dialog>`の`showModal`）。閉じる操作はヘッダーの×（44px・読み上げ名「閉じる」）で、Escape・背景のclickでも閉じる。
  * 開いている間は背景を操作できず、閉じた後は開いた操作へfocusを戻す。文字の「閉じる」ボタンは置かない。
  */
 export const Dialog = ({ open, onClose, title, header, placement = "center", id, children }: DialogProps) => {
@@ -38,11 +38,12 @@ export const Dialog = ({ open, onClose, title, header, placement = "center", id,
     opener.current = null;
     if (target instanceof HTMLElement && target.isConnected) target.focus();
   };
+  const closeButton = <IconButton icon="close" label="閉じる" onClick={onClose} />;
   return (
     <dialog
       ref={dialog}
       id={id}
-      className={placement === "end" ? "dialog end" : "dialog"}
+      className={placement === "center" ? "dialog" : `dialog ${placement}`}
       aria-labelledby={header === undefined ? titleId : undefined}
       aria-label={header === undefined ? undefined : title}
       // Escapeはnativeで閉じず、利用側の状態を通して閉じる（開閉の正本を1つにする）。
@@ -53,8 +54,9 @@ export const Dialog = ({ open, onClose, title, header, placement = "center", id,
     >
       <div className="dialog-frame">
         <div className="dialog-header">
+          {placement === "start" && closeButton}
           {header ?? <h2 id={titleId}>{title}</h2>}
-          <IconButton icon="close" label="閉じる" onClick={onClose} />
+          {placement !== "start" && closeButton}
         </div>
         {children}
       </div>
