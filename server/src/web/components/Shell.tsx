@@ -23,7 +23,7 @@ type ShellProps = {
   navigation?: ReactNode;
   footer?: ReactNode;
   session: ReactNode;
-  /** 狭い画面のheaderに`session`の代わりに置く名前アイコン。指定すると`session`は狭い画面のメニューの下端に置く。 */
+  /** 狭い画面とナビゲーションがない認証済み画面のheaderに置く名前アイコン。 */
   account?: ReactNode;
   children: ReactNode;
 };
@@ -31,8 +31,8 @@ type ShellProps = {
 /**
  * 画面の枠。表示だけを持ち、各slotの中身（Workspaceの切替・ナビゲーション・Session等）はappが合成して渡す。
  * 上端のheaderにブランドと`session`を置く。`navigation`を渡すと、Desktopは左のメニューに`switcher`・`navigation`・`footer`を置き、
- * 狭い画面はheader左端のメニューボタンから、同じ内容と`session`を右端のDialogで開く（ヘッダー下に別のナビゲーションを置かない）。
- * 画面を移ると狭い画面のメニューは閉じる。渡さない（ログイン・Session復元中）とheaderだけを出す。
+ * 狭い画面はheader左端のメニューボタンから、同じ内容と`session`を左端のDialogで開く（ヘッダー下に別のナビゲーションを置かない）。
+ * 画面を移ると狭い画面のメニューは閉じる。ナビゲーションがない画面にも同じヘッダーを表示する。
  */
 export const Shell = ({ switcher, navigation, footer, session, account, children }: ShellProps) => {
   const brand = <Link to="/" className="brand"><span aria-hidden="true">◒</span> Compass</Link>;
@@ -41,33 +41,27 @@ export const Shell = ({ switcher, navigation, footer, session, account, children
   const menuId = useId();
   const { pathname, search } = useLocation();
   useEffect(() => setMenuOpen(false), [pathname, search, narrow]);
-  if (navigation === undefined) {
-    return (
-      <>
-        <header className="site-header">{brand}{session}</header>
-        {children}
-      </>
-    );
-  }
-  const compact = narrow && account !== undefined;
+  const hasMenu = navigation !== undefined;
+  const mobileMenu = narrow && hasMenu;
+  const compact = mobileMenu && account !== undefined;
   const menu = <>{navigation}{(footer !== undefined || compact) && <div className="app-menu-footer">{footer}{compact && session}</div>}</>;
   return (
     <>
-      <a href="#app-content" className="skip-link">本文へ移動</a>
-      <header className="site-header app-header">
+      {hasMenu && <a href="#app-content" className="skip-link">本文へ移動</a>}
+      <header className={hasMenu || account !== undefined ? "site-header app-header" : "site-header"}>
         <div className="app-header-start">
-          {narrow && <IconButton icon="menu" label="メニュー" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)} />}
+          {mobileMenu && <IconButton icon="menu" label="メニュー" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(true)} />}
           {brand}
         </div>
         <div className="app-header-end">
-          {compact ? account : session}
+          {(compact || !hasMenu) ? account ?? session : session}
         </div>
       </header>
-      <div className="app-shell">
+      {hasMenu ? <div className="app-shell">
         {!narrow && <aside className="app-sidebar" aria-label="メニュー">{switcher}{menu}</aside>}
         <div className="app-content" id="app-content" tabIndex={-1}>{children}</div>
-      </div>
-      {narrow && <Dialog id={menuId} open={menuOpen} onClose={() => setMenuOpen(false)} title="メニュー" header={switcher} placement="end"><div className="app-menu">{menu}</div></Dialog>}
+      </div> : children}
+      {mobileMenu && <Dialog id={menuId} open={menuOpen} onClose={() => setMenuOpen(false)} title="メニュー" header={switcher} placement="start"><div className="app-menu">{menu}</div></Dialog>}
     </>
   );
 };

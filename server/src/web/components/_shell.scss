@@ -1,4 +1,4 @@
-// 画面の枠（Shell）。上端のheaderと、ログイン後の左のメニュー（狭い画面は右端のDialog）・本文の配置。
+// 画面の枠（Shell）。上端のheaderと、ログイン後の左のメニュー（狭い画面は左端のDialog）・本文の配置。
 // slotの中身（Workspaceのナビゲーション・Session等）の見た目は、それを所有するFeatureのpartialが持つ。
 @use "../styles/mixins" as *;
 
@@ -23,7 +23,7 @@
   span { color: var(--color-brand); font-size: 1.25rem; }
 }
 
-// ログイン後の枠。headerは上端に固定し、Desktopはその下に左のメニューと本文を並べる。狭い画面のメニューはDialog（右端）で開く。
+// ログイン後の枠。headerは上端に固定し、Desktopはその下に左のメニューと本文を並べる。狭い画面のメニューはDialog（左端）で開く。
 $header-height: 3.5rem;
 
 .app-header {

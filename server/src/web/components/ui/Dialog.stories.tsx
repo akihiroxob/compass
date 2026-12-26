@@ -7,7 +7,7 @@ const meta = {
   component: Dialog,
   tags: ["autodocs"],
   args: { open: false, onClose: () => undefined, title: "権限について", children: null },
-  parameters: { docs: { description: { component: "モーダル（native dialogのshowModal）。開閉は利用側のopen/onCloseで持つ。閉じる操作は右上の×（44px・読み上げ名「閉じる」）だけで、Escape・背景のclickでもonCloseを呼び、閉じた後は開いたボタンへfocusを戻す。headerを渡すと×と同じ行に置き、titleは読み上げ名だけに使う。placement=endは右端の全高（狭い画面のメニュー）。" } } },
+  parameters: { docs: { description: { component: "モーダル（native dialogのshowModal）。開閉は利用側のopen/onCloseで持つ。閉じる操作はヘッダーの×（44px・読み上げ名「閉じる」）だけで、Escape・背景のclickでもonCloseを呼び、閉じた後は開いたボタンへfocusを戻す。headerを渡すと×と同じ行に置き、titleは読み上げ名だけに使う。placement=startは左端に全高で開き、×を左に置く。placement=endは右端に全高で開く。" } } },
 } satisfies Meta<typeof Dialog>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -25,14 +25,14 @@ export const Centered: Story = {
   },
 };
 
-export const EndWithHeader: Story = {
-  args: { title: "メニュー", placement: "end" },
-  render: function EndWithHeader(args) {
+export const StartWithHeader: Story = {
+  args: { title: "メニュー", placement: "start" },
+  render: function StartWithHeader(args) {
     const [open, setOpen] = useState(false);
     return <>
       <Button variant="secondary" onClick={() => setOpen(true)}>メニューを開く</Button>
       <Dialog {...args} open={open} onClose={() => setOpen(false)} header={<Select aria-label="Workspaceを切り替える" defaultValue="a"><option value="a">とても長い名前のWorkspace（折返しと省略の確認）</option><option value="b">Petari</option></Select>}>
-        <p>×はWorkspace選択と同じ行に置き、専用の行を作りません。</p>
+        <p>×はWorkspace選択と同じ行の左端に置きます。</p>
       </Dialog>
     </>;
   },

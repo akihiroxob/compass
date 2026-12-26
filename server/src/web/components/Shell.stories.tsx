@@ -9,7 +9,7 @@ const meta = {
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
-    docs: { description: { component: "画面の枠。上端のheaderにブランドとSession、Desktopは左のメニューにswitcher・navigation・footerを置く。狭い画面（700px以下）はheader左端のメニューボタン（44px・aria-expanded）から、同じ内容とSessionを右端のDialogで開き、×をswitcherと同じ行に置く。Escape・背景・×・画面の移動で閉じ、閉じるとメニューボタンへfocusが戻る。slotの中身はappが各Featureから合成し、このfixtureはlocalのリンクだけを使う。" } },
+    docs: { description: { component: "画面の枠。上端のheaderにブランドとSession、Desktopは左のメニューにswitcher・navigation・footerを置く。狭い画面（700px以下）はheader左端のメニューボタン（44px・aria-expanded）から、同じ内容とSessionを左端のDialogで開き、×をswitcherと同じ行の左端に置く。Escape・背景・×・画面の移動で閉じ、閉じるとメニューボタンへfocusが戻る。slotの中身はappが各Featureから合成し、このfixtureはlocalのリンクだけを使う。" } },
   },
   args: { session: <span>検証ユーザー</span>, account: <span aria-label="検証ユーザーでログイン中" role="img">検</span>, children: null },
 } satisfies Meta<typeof Shell>;
@@ -36,7 +36,7 @@ export const WithMenu: Story = {
 };
 
 export const PublicFrame: Story = {
-  render: (args) => <Shell {...args}><main><h1>ログイン</h1></main></Shell>,
+  render: (args) => <Shell {...args} account={undefined}><main><h1>ログイン</h1></main></Shell>,
 };
 
 export const WithoutFooter: Story = {
@@ -44,4 +44,8 @@ export const WithoutFooter: Story = {
     navigation: <SampleNavigation />,
     children: <main><h1>Workspace</h1></main>,
   },
+};
+
+export const WorkspaceList: Story = {
+  args: { children: <main><h1>Workspace一覧</h1></main> },
 };
