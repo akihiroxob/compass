@@ -59,12 +59,6 @@ const WorkspaceFrame = ({ section, title, children }: { section: WorkspaceSectio
           {title !== null && (
             <div className="detail-hero project-hero">
               <h1>{title ?? (section === "overview" ? value.workspace.name : workspaceSectionLabels[section])}</h1>
-              {section === "overview" && title === undefined && (
-                <>
-                  <p className="lede workspace-mission">{value.workspace.mission}</p>
-                  <p className="workspace-vision">{value.workspace.vision ?? <span className="unset">Visionは未設定です。</span>}</p>
-                </>
-              )}
               {value.workspace.status === "archived" && <p><span className="status-badge muted">アーカイブ済み</span></p>}
             </div>
           )}

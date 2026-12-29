@@ -114,18 +114,29 @@
   &:hover { text-decoration: underline; }
 }
 
-// Workspace概要。Visionは見出しなしで全文を常時表示し、現状の概要・ビジネス目標・プロダクト・対応待ちを順に並べる。
-.workspace-mission { margin-bottom: var(--space-xs); }
+// Workspace概要の先頭。Missionと対応待ちをそれぞれ一つの帯にまとめる。
+.workspace-highlights { display: grid; gap: var(--space-sm); }
+.workspace-mission {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  overflow-wrap: anywhere;
+  h2 { margin: 0; font-size: var(--text-label); }
+  p { margin: 0; line-height: 1.6; font-weight: 600; }
+}
 .workspace-vision { max-width: 60rem; margin: 0 0 var(--space-xs); line-height: 1.7; overflow-wrap: anywhere; }
 .workspace-overview-page { display: grid; gap: var(--space-lg); > section { margin: 0; } }
 .section-heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); h2 { margin: 0; } }
-.summary-cards { display: grid; gap: var(--space-md); }
+.summary-cards { display: grid; }
 .summary-card {
   min-width: 0;
-  padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  padding: var(--space-md) 0;
+  & + & { border-top: 1px solid var(--color-line-soft); }
+  &:first-child { padding-top: 0; }
+  &:last-child { padding-bottom: 0; }
   h3 { margin: 0 0 var(--space-2xs); overflow-wrap: anywhere; a { color: var(--color-brand); text-decoration: none; &:hover { text-decoration: underline; } } }
   .section-note { margin: 0 0 var(--space-sm); }
 }
@@ -139,13 +150,14 @@
   li, p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
   @include narrow { grid-template-columns: minmax(0, 1fr); }
 }
+.workspace-goals h2 { @include heading(var(--text-h2)); }
 .goal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-md); @include narrow { grid-template-columns: minmax(0, 1fr); } }
 .product-list {
   @include unstyled-list;
   display: grid;
   li { @include list-item; overflow-wrap: anywhere; a { font-weight: 700; } p { margin: var(--space-2xs) 0 0; color: var(--color-text-muted); } }
 }
-// 対応待ちの件数。概要の末尾の独立した帯で、対応待ち一覧へ移る。
+// 対応待ち一覧への導線。件数があるときは注意色を使う。
 .waiting-bar {
   display: flex;
   align-items: center;
@@ -158,5 +170,6 @@
   color: var(--color-brand-strong);
   font-weight: 700;
   text-decoration: none;
-  &:hover { background: var(--color-note); }
+  &.attention { background: var(--tone-warning-bg); color: var(--tone-warning-fg); }
+  &:hover { text-decoration: underline; }
 }

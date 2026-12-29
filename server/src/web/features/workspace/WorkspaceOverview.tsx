@@ -145,8 +145,25 @@ const Products = ({ workspace, myRole, projects }: { workspace: Workspace; myRol
   );
 };
 
+export const WorkspaceOverviewHighlights = ({ workspace, waiting }: {
+  workspace: Pick<Workspace, "id" | "mission" | "vision">;
+  waiting?: WaitingCount;
+}) => (
+  <div className="workspace-highlights">
+    <section className="workspace-mission" aria-label="Mission">
+      <h2>Mission</h2>
+      <p>{workspace.mission}</p>
+    </section>
+    <p className="workspace-vision">{workspace.vision ?? <span className="unset">Visionは未設定です。</span>}</p>
+    <Link className={waiting?.state === "counted" && waiting.count > 0 ? "waiting-bar attention" : "waiting-bar"} to={workspacePath(workspace.id, "consultations")}>
+      <span>対応待ち</span>
+      <strong>{!waiting ? "読み込み中…" : waiting.state === "unknown" ? "件数を取得できません" : `${waitingCountText(waiting)}件`}</strong>
+    </Link>
+  </div>
+);
+
 /**
- * Workspaceの概要。現状の概要（Agentの説明）→ ビジネス目標（現在値・目標値・7日の推移）→ プロダクト → 対応待ちの順に、実データから出す。
+ * Workspaceの概要。Mission・Visionと対応待ちに続けて、現状の概要・ビジネス目標・プロダクトを表示する。
  * 部分ごとに取得失敗・未計測・空を区別し、値の無い目標を達成や0として扱わず、Task・Outcomeの進み具合から目標の到達を示さない。
  */
 export const WorkspaceOverview = ({ workspace, myRole }: { workspace: Workspace; myRole: HumanRole }) => {
@@ -161,33 +178,27 @@ export const WorkspaceOverview = ({ workspace, myRole }: { workspace: Workspace;
     void load(() => current);
     return () => { current = false; };
   }, [load]);
-  if (!data) return <Loading />;
   const canWrite = workspace.status === "active" && canOperateWorkspace(myRole, "direction.write");
   return (
     <div className="workspace-overview-page">
-      <section className="detail-section" aria-labelledby="workspace-summary-heading">
-        <h2 id="workspace-summary-heading">現状の概要</h2>
-        <CurrentSummary workspaceId={workspace.id} goals={data.goals} />
-      </section>
-      <section className="detail-section" aria-labelledby="workspace-goals-heading">
-        <div className="section-heading-row">
-          <h2 id="workspace-goals-heading">ビジネス目標</h2>
-          {canWrite && <LinkButton variant="secondary" size="sm" to={workspaceIntentCreatePath(workspace.id)}>目標を作成</LinkButton>}
-        </div>
-        <Goals workspace={workspace} canWrite={canWrite} goals={data.goals} />
-      </section>
-      <section className="detail-section" aria-labelledby="workspace-products-heading">
-        <h2 id="workspace-products-heading">プロダクト</h2>
-        <Products workspace={workspace} myRole={myRole} projects={data.projects} />
-      </section>
-      <section className="detail-section" aria-labelledby="workspace-waiting-heading">
-        <h2 id="workspace-waiting-heading" className="visually-hidden">対応待ち</h2>
-        <Link className="waiting-bar" to={workspacePath(workspace.id, "consultations")}>
-          <span>対応待ち</span>
-          <strong>{data.waiting.state === "unknown" ? "件数を取得できません" : `${waitingCountText(data.waiting)}件`}</strong>
-        </Link>
-        {data.waiting.state === "unknown" && <p className="section-note">件数を取得できませんでした。0件ではありません。</p>}
-      </section>
+      <WorkspaceOverviewHighlights workspace={workspace} waiting={data?.waiting} />
+      {!data ? <Loading /> : <>
+        <section className="detail-section" aria-labelledby="workspace-summary-heading">
+          <h2 id="workspace-summary-heading">現状の概要</h2>
+          <CurrentSummary workspaceId={workspace.id} goals={data.goals} />
+        </section>
+        <section className="workspace-goals" aria-labelledby="workspace-goals-heading">
+          <div className="section-heading-row">
+            <h2 id="workspace-goals-heading">ビジネス目標</h2>
+            {canWrite && <LinkButton variant="secondary" size="sm" to={workspaceIntentCreatePath(workspace.id)}>目標を作成</LinkButton>}
+          </div>
+          <Goals workspace={workspace} canWrite={canWrite} goals={data.goals} />
+        </section>
+        <section className="detail-section" aria-labelledby="workspace-products-heading">
+          <h2 id="workspace-products-heading">プロダクト</h2>
+          <Products workspace={workspace} myRole={myRole} projects={data.projects} />
+        </section>
+      </>}
     </div>
   );
 };
